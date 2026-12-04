@@ -70,9 +70,9 @@ p{margin:0}
 .btn.ghost{background:transparent;color:var(--muted);border:2px solid var(--line)}
 .btn.sm{padding:.25rem .7rem;font-size:.8rem}
 .btn:disabled{opacity:.5;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
 label{display:block;font-weight:800;font-size:.88rem;margin-bottom:4px}
-input,select{width:100%;padding:.65rem .8rem;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit}
+input,select,textarea{width:100%;padding:.65rem .8rem;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit}
 .f{display:flex;flex-direction:column;gap:12px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -92,6 +92,48 @@ input,select{width:100%;padding:.65rem .8rem;border:2px solid var(--line);border
 .status{font-weight:700}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.win .big,.win .stars{animation:none}}
+
+input[type=radio],input[type=checkbox]{width:auto;padding:0;border:0;margin:3px 0 0;flex:none;accent-color:var(--berry);background:transparent}
+textarea{resize:vertical}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.q{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.q legend{display:flex;gap:8px;align-items:center;padding:0;margin-bottom:6px;font:600 1.05rem var(--f-display)}
+.qn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--lav-bg);color:var(--lav);display:grid;place-items:center;font:600 .85rem var(--f-display)}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:0;font-weight:600;padding:8px 10px;border-radius:12px;background:var(--surface2);cursor:pointer;min-width:0}
+.opt:has(input:checked){background:var(--lav-bg);box-shadow:inset 0 0 0 2px var(--lav)}
+.opt span{min-width:0;overflow-wrap:anywhere}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:0;cursor:pointer}
+.chk.sub{margin-left:26px}
+.share{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:var(--surface2)}
+.msg-ok{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:.55rem .85rem;font-weight:800}
+.sup{background:var(--lav-bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sup.urgent{box-shadow:inset 0 0 0 3px var(--berry)}
+.sup ul{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;align-items:center}
+.tl{min-width:0;font-weight:700;font-size:.92rem}
+.items{display:flex;flex-direction:column;gap:10px}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;display:block}
+.bar i{display:block;height:100%;background:var(--lav);border-radius:99px}
+.chip2{font-weight:800;font-size:.75rem;padding:.2rem .55rem;border-radius:999px;white-space:nowrap;background:var(--surface2);color:var(--muted)}
+.chip2.up{background:var(--ok-bg);color:var(--ok)}
+.chip2.down{background:var(--surface2);color:var(--berry)}
+svg.chart{width:100%;height:auto;display:block}
+.grid{stroke:var(--line);stroke-width:1}
+.axt{fill:var(--muted);font:10px var(--f-body)}
+.ln{fill:none;stroke:var(--berry);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.pt{fill:var(--berry)}
+.pt.last{stroke:var(--surface);stroke-width:2}
+.hit{fill:transparent;cursor:pointer}
+.hit:focus-visible{outline:2px solid var(--lav)}
+.tw{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}
+.tbl th,.tbl td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+.elist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.elist li{padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.note{font-size:.92rem;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="hrt" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
@@ -129,11 +171,51 @@ function build(f){
     `Đáp án có ${w.length} từ, bắt đầu bằng chữ “${first}”, tổng ${n.replace(/ /g,"").length} chữ cái.`
   ];
 }
+
+const QUESTIONS=[
+{k:"q1",s:"Lo lắng",bad:1,t:"Mức độ lo lắng hôm nay",d:"Đánh giá cảm giác bất an, hồi hộp, căng thẳng hoặc sợ có điều gì không ổn. Lo lắng có xuất hiện thường xuyên không? Có ảnh hưởng đến sinh hoạt không?",o:["Không lo lắng","Nhẹ, thoáng qua","Vừa phải, xuất hiện nhiều lần","Nặng, khó kiểm soát","Rất nặng, ảnh hưởng gần như cả ngày"]},
+{k:"q2",s:"Nghĩ lặp lại",bad:1,t:"Mức độ suy nghĩ lặp đi lặp lại (overthinking)",d:"Bạn có bị mắc kẹt trong một suy nghĩ, liên tục phân tích một sự việc, tìm lời giải thích hoặc khó chuyển sự chú ý sang việc khác không?",o:["Không có","Thỉnh thoảng, dễ dừng","Xuất hiện nhiều lần nhưng vẫn thoát ra được","Khó dừng, mất nhiều thời gian","Gần như bị cuốn vào cả ngày"]},
+{k:"q3",s:"Tập trung",bad:1,t:"Khả năng tập trung",d:"Khi đọc email, xem nội dung, nghe người khác nói hoặc làm việc, bạn có hiểu và ghi nhớ được không? Có phải đọc lại nhiều lần vì đầu óc bị cuốn vào suy nghĩ khác không?",o:["Rất tốt","Khá tốt","Bình thường","Khó tập trung","Rất khó tiếp nhận thông tin"]},
+{k:"q4",s:"Hứng thú",t:"Mức độ hứng thú với sở thích cũ",d:"Hôm nay bạn có muốn nghe nhạc, xem phim, mua sắm, đi dạo, du lịch hoặc gọi điện cho gia đình không? Khi thực hiện, bạn có cảm thấy vui hay chỉ làm cho xong?",o:["Hoàn toàn không hứng thú","Rất ít","Có một chút","Khá hứng thú","Gần như trở lại bình thường"]},
+{k:"q5",s:"Năng lượng",t:"Năng lượng và cảm xúc chung",d:"Đánh giá cảm giác trong ngày: bạn có thấy mệt mỏi, trống rỗng, buồn bã, dễ cáu gắt hay có những khoảng thời gian thoải mái, nhẹ nhõm và vui vẻ?",o:["Kiệt sức, rất tệ","Mệt mỏi, nặng nề","Bình thường","Khá ổn","Tốt, thoải mái"]},
+{k:"q6",s:"Giấc ngủ",t:"Giấc ngủ và thể trạng",d:"Bạn có dễ đi vào giấc ngủ, ngủ đủ và thức dậy tỉnh táo không? Có bị thức giấc, ngủ không sâu, mệt mỏi hoặc thay đổi ăn uống không?",o:["Rất tệ","Khá tệ","Bình thường","Khá tốt","Tốt"]},
+{k:"q7",s:"Cơ thể",bad:1,t:"Biểu hiện cơ thể khi lo lắng",d:"Hôm nay bạn có gặp tình trạng tim đập nhanh, run tay, căng cổ, đau đầu, khó thở hoặc căng cứng cơ thể không? Mức độ và thời gian kéo dài thế nào?",o:["Không có","Nhẹ, thoáng qua","Vừa phải","Nặng, ảnh hưởng sinh hoạt","Rất nặng hoặc kéo dài"]},
+{k:"trigger",s:"Yếu tố kích hoạt",t:"Yếu tố kích hoạt cảm xúc tiêu cực",d:"Có sự việc, nội dung hoặc tình huống nào khiến bạn bắt đầu lo lắng hay suy nghĩ nhiều hơn không? Ví dụ: video, email, tin nhắn, công việc, mâu thuẫn, nhớ nhà hoặc một ký ức nào đó.",c:[["none","Không có"],["work","Công việc"],["media","Video, email, tin nhắn hoặc nội dung đọc được"],["love","Mâu thuẫn hoặc chuyện tình cảm"],["family","Gia đình, nhớ nhà hoặc môi trường sống"],["other","Khác / nhiều yếu tố"]]},
+{k:"q9",s:"Được lắng nghe",t:"Cảm giác được lắng nghe và hỗ trợ",d:"Hôm nay khi chia sẻ, bạn có cảm thấy người khác thực sự hiểu, tôn trọng cảm xúc và không phán xét bạn không? Có điều gì trong cách người ấy phản hồi khiến bạn dễ chịu hơn hoặc áp lực hơn?",o:["Hoàn toàn không","Rất ít","Một phần","Khá tốt","Rất tốt"]},
+{k:"safety",s:"An toàn",t:"Cảm giác tuyệt vọng và an toàn với bản thân",d:"Hôm nay bạn có cảm thấy tuyệt vọng, không muốn tiếp tục cuộc sống hoặc nghĩ đến việc làm đau bản thân không? Đây là câu hỏi về an toàn, không phải để đánh giá hay phán xét bạn.",c:[["none","Không có những suy nghĩ này"],["fleeting","Có suy nghĩ thoáng qua"],["repeated","Có suy nghĩ lặp lại"],["plan","Có ý định hoặc kế hoạch"],["skip","Không muốn trả lời"]]}
+];
+const TRIGL=Object.fromEntries(QUESTIONS.find(q=>q.k==="trigger").c);
+const SAFEL=Object.fromEntries(QUESTIONS.find(q=>q.k==="safety").c);
+// Câu 1, 2, 3, 7: điểm càng cao càng tệ. Câu 4, 5, 6, 9: càng cao càng tốt. Câu 8 và 10 không tính điểm.
+const good=(q,v)=>q.bad?4-v:v;
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const dayIdx=e=>{const m=mean(QUESTIONS.filter(q=>q.o&&Number.isInteger(e.scores[q.k])).map(q=>good(q,e.scores[q.k])));return m===null?null:100*m/4};
+const avgGood=(es,q)=>mean(es.map(e=>e.scores[q.k]).filter(Number.isInteger).map(v=>good(q,v)));
+const within=(es,from,to)=>es.filter(e=>e.date>=from&&e.date<=to);
+// 7 ngày gần nhất so với 7 ngày trước đó; chỉ so sánh khi mỗi tuần có ít nhất 3 ngày.
+function weekly(es,today){
+  const cur=within(es,add(today,-6),today),prev=within(es,add(today,-13),add(today,-7));
+  const ci=mean(cur.map(dayIdx).filter(v=>v!==null)),pi=mean(prev.map(dayIdx).filter(v=>v!==null));
+  const ok=cur.length>=3&&prev.length>=3&&ci!==null&&pi!==null;
+  const st=(d,t)=>d===null?"na":d>=t?"up":d<=-t?"down":"same";
+  const d=ok?ci-pi:null;
+  return{cur:{n:cur.length,idx:ci},prev:{n:prev.length,idx:pi},ok,delta:d,status:st(d,7),
+    items:QUESTIONS.filter(q=>q.o).map(q=>{const c=avgGood(cur,q),p=avgGood(prev,q),dd=ok&&c!==null&&p!==null?c-p:null;return{q,cur:c,prev:p,delta:dd,status:st(dd,0.3)}})};
+}
+function triggerCounts(es,today){
+  const n={};within(es,add(today,-13),today).forEach(e=>{if(e.trigger&&e.trigger!=="none")n[e.trigger]=(n[e.trigger]||0)+1});
+  return Object.entries(n).sort((a,b)=>b[1]-a[1]);
+}
+// Chỉ số dưới 50 trong phần lớn 2 tuần gần đây (ít nhất 7 ngày có dữ liệu).
+function lowStretch(es,today){
+  const v=within(es,add(today,-13),today).map(dayIdx).filter(x=>x!==null);
+  return v.length>=7&&mean(v)<50;
+}
 /*end*/
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let uid=null,code="",canWrite=true,authed=false,ideas=[],last="";
+let uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -231,6 +313,11 @@ function makePanel(){
 function view(){
   let h=head();
   if(!authed)return h+loginCard();
+  h+=modeTabs();
+  if(mode==="mood"){
+    if(err)h+=`<p class="err" role="alert">${esc(err)}</p>`;
+    return h+(ready?moodView():msg("Đang mở…",""));
+  }
   h+=weekNav()+strip()+tabsHtml();
   if(err)h+=`<p class="err" role="alert">${esc(err)}</p>`;
   if(!ready)return h+msg("Đang mở sổ hẹn hò…",slow?"Mạng hơi chậm, trang vẫn đang thử kết nối.":"");
@@ -240,7 +327,7 @@ function view(){
 function render(reset){
   const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:"",pos=fid?a.selectionStart:0;
   const v={};
-  if(!reset)app.querySelectorAll("input[id],select[id]").forEach(e=>v[e.id]=e.value);
+  if(!reset)app.querySelectorAll("input[id],select[id],textarea[id]").forEach(e=>v[e.id]=e.value);
   app.innerHTML=view();
   for(const k in v){const e=$(k);if(e)e.value=v[k]}
   if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
@@ -253,23 +340,153 @@ function preview(){
   $("pv").innerHTML=norm(f.answer)?clueList(build(f),5,true):`<p class="hint">Nhập ý tưởng hẹn hò để xem 5 gợi ý.</p>`;
 }
 
+const modeTabs=()=>`<div class="tabs" role="tablist"><button class="tab" role="tab" data-act="mode" data-m="love" aria-selected="${mode==="love"}">Hẹn hò</button><button class="tab" role="tab" data-act="mode" data-m="mood" aria-selected="${mode==="mood"}">Tâm trạng</button></div>`;
+const blank=d=>({date:d,scores:{},notes:{},trigger:null,safety:null,shared:false,shareSafety:false});
+const ownEntries=()=>checkins.filter(c=>c.who===uid);
+function loadDraft(d){
+  const e=ownEntries().find(x=>x.date===d);
+  draft=e?{date:d,scores:{...e.scores},notes:{...e.notes},trigger:e.trigger||null,safety:e.safety||null,shared:!!e.shared,shareSafety:!!e.shareSafety}:blank(d);
+}
+const full=s=>{const x=parse(s);return pad(x.getDate())+"/"+pad(x.getMonth()+1)+"/"+x.getFullYear()};
+const FLAGGED=["fleeting","repeated","plan"];
+const LINES=`<li>Đường dây Ngày Mai: 096 306 1414 (miễn phí, thứ Tư đến Chủ nhật, 13:00–20:30).</li><li>HOPE: 0865 044 400.</li><li>Giờ làm việc có thể thay đổi, hãy kiểm tra lại trên trang của từng đơn vị.</li>`;
+
+function support(s){
+  if(!FLAGGED.includes(s))return"";
+  if(s==="plan")return`<div class="sup urgent" role="note"><h3>Bạn cần được hỗ trợ trực tiếp ngay bây giờ</h3>
+  <p>Bạn đang có ý định hoặc kế hoạch làm đau bản thân. Hãy tìm người hỗ trợ ngay, đừng chờ đến lần check-in sau.</p>
+  <ul><li>Gọi 115 hoặc đến cơ sở cấp cứu gần nhất.</li><li>Đừng ở một mình: nhắn hoặc gọi cho người ấy hay một người thân ở gần ngay lúc này.</li><li>Nếu có thể, để những vật dụng có thể gây nguy hiểm ra xa tầm tay.</li>${LINES}</ul>
+  <button class="btn" data-act="shareNow">Gửi check-in này cho người ấy ngay</button></div>`;
+  return`<div class="sup" role="note"><h3>Cảm ơn bạn đã nói thật</h3>
+  <p>Những suy nghĩ này đáng được chia sẻ với một người bạn tin tưởng hoặc một chuyên gia, kể cả khi chúng chỉ thoáng qua. Bạn không cần đợi đến lúc nặng hơn mới tìm hỗ trợ.</p>
+  <ul><li>Nói với người ấy hoặc một người thân bạn tin.</li><li>Gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần để được đánh giá.</li>${LINES}<li>Nếu bạn thấy mình không an toàn, gọi 115 hoặc đến cơ sở cấp cứu gần nhất.</li></ul></div>`;
+}
+
+function qHtml(q,i){
+  const ch=q.o?q.o.map((o,j)=>[String(j),`<b>${j}</b> ${esc(o)}`,draft.scores[q.k]===j]):q.c.map(([v,l])=>[v,esc(l),draft[q.k]===v]);
+  return`<fieldset class="q"><legend><span class="qn">${i+1}</span>${esc(q.t)}</legend><p class="hint">${esc(q.d)}</p>
+  <div class="opts">${ch.map(([v,l,on])=>`<label class="opt"><input type="radio" name="${q.k}" value="${v}"${on?" checked":""}><span>${l}</span></label>`).join("")}</div>
+  <div class="row"><button type="button" class="btn ghost sm" data-act="clr" data-k="${q.k}">Bỏ chọn</button></div>
+  ${q.k==="safety"?`<div id="sp">${support(draft.safety)}</div>`:""}
+  <label class="sr" for="n-${q.k}">Mô tả thêm</label><textarea id="n-${q.k}" data-n="${q.k}" rows="2" maxlength="300" placeholder="Mô tả thêm (nếu muốn)">${esc(draft.notes[q.k]||"")}</textarea></fieldset>`;
+}
+
+function moodForm(){
+  if(!draft)loadDraft(today);
+  const d=draft,exists=ownEntries().some(e=>e.date===d.date);
+  return`<section class="card"><p class="eyebrow">Phiếu tự đánh giá</p><h2>Check-in tâm trạng</h2>
+  <p class="hint">Mặc định chỉ mình bạn xem được. Bạn tự chọn có chia sẻ với người ấy hay không. Không bắt buộc trả lời đủ, bạn có thể bỏ qua câu nào cũng được. Mỗi ngày điền một lần, tốt nhất vào buổi tối.</p>
+  ${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
+  <div><label for="md">Ngày đánh giá</label><input id="md" type="date" max="${today}" value="${d.date}"></div>
+  ${QUESTIONS.map(qHtml).join("")}
+  <div class="share"><label class="chk"><input type="checkbox" id="sh"${d.shared?" checked":""}><span>Chia sẻ check-in này với người ấy</span></label>
+  <label class="chk sub"><input type="checkbox" id="shs"${d.shareSafety?" checked":""}${d.shared?"":" disabled"}><span>Gồm cả câu 10 và ghi chú câu 10</span></label>
+  <p class="hint">Người ấy sẽ thấy điểm các câu, yếu tố kích hoạt và ghi chú. Câu 10 chỉ hiện khi bạn tick ô thứ hai. Muốn thu hồi thì bỏ tick rồi bấm cập nhật.</p></div>
+  <div class="row"><button class="btn" data-act="csave">${exists?"Cập nhật check-in":"Lưu check-in"}</button><button class="btn alt" data-act="ccopy">Sao chép câu trả lời</button></div>
+  ${exists?(cdel?`<div class="row"><span>Xoá check-in ngày này?</span><button class="btn alt sm" data-act="cdelyes">Xoá</button><button class="btn ghost sm" data-act="cdelno">Giữ lại</button></div>`:`<div class="row"><button class="btn ghost sm" data-act="cdel">Xoá check-in ngày này</button></div>`):""}
+  <p class="hint">Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p></section>`;
+}
+
+function csave(){
+  const d=draft,scores={},notes={};
+  QUESTIONS.forEach(q=>{if(q.o&&Number.isInteger(d.scores[q.k]))scores[q.k]=d.scores[q.k]});
+  for(const k in d.notes)if(d.notes[k].trim())notes[k]=d.notes[k].trim();
+  if(!Object.keys(scores).length&&!d.trigger&&!d.safety&&!Object.keys(notes).length){err="Hãy trả lời ít nhất một câu.";render();return}
+  act({action:"checkin",date:d.date,scores,trigger:d.trigger,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";render()}});
+}
+function copyText(){
+  const d=draft,L=["Checklist theo dõi tâm lý hằng ngày","Ngày đánh giá: "+full(d.date),""];
+  QUESTIONS.forEach((q,i)=>{
+    let a="(bỏ qua)";
+    if(q.o){const v=d.scores[q.k];if(Number.isInteger(v))a=v+" – "+q.o[v]}
+    else{const c=q.c.find(x=>x[0]===d[q.k]);if(c)a=c[1]}
+    L.push(`${i+1}. ${q.t}: ${a}`);
+    if(d.notes[q.k])L.push("   Mô tả thêm: "+d.notes[q.k]);
+  });
+  return L.join("\n");
+}
+function ccopy(){
+  const ok=()=>{mmsg="Đã sao chép câu trả lời.";render()},fail=()=>{err="Không sao chép được trên trình duyệt này.";render()};
+  try{navigator.clipboard.writeText(copyText()).then(ok,fail)}catch(e){fail()}
+}
+
+const CHIP={up:["↑ Tốt lên","up"],down:["↓ Kém đi","down"],same:["→ Ổn định","same"],na:["—","na"]};
+function chart(es){
+  const from=add(today,-29),pts=[];
+  for(let i=0;i<30;i++){const d=add(from,i),e=es.find(x=>x.date===d),v=e?dayIdx(e):null;if(v!==null)pts.push({i,d,v})}
+  if(pts.length<2)return`<p class="hint">Cần ít nhất 2 ngày check-in để vẽ biểu đồ.</p>`;
+  const W=320,H=150,l=32,r=10,t=10,b=24,step=(W-l-r)/29,X=i=>l+i/29*(W-l-r),Y=v=>t+(1-v/100)*(H-t-b);
+  const grid=[0,50,100].map(v=>`<line class="grid" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axt" x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`).join("");
+  const line=pts.map(p=>X(p.i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ");
+  const dots=pts.map((p,k)=>{const x=X(p.i).toFixed(1),y=Y(p.v).toFixed(1),v=Math.round(p.v);
+    return`<circle class="pt${k===pts.length-1?" last":""}" cx="${x}" cy="${y}" r="${k===pts.length-1?5:3.5}"/><rect class="hit" x="${(X(p.i)-step/2).toFixed(1)}" y="${t}" width="${step.toFixed(1)}" height="${H-t-b}" tabindex="0" role="button" data-act="pt" data-d="${p.d}" data-v="${v}" aria-label="${esc(long(p.d))}: ${v} trên 100"><title>${esc(long(p.d))}: ${v}</title></rect>`}).join("");
+  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chỉ số ổn định 30 ngày gần nhất, từ ${Math.round(pts[0].v)} đến ${Math.round(pts[pts.length-1].v)}">${grid}<polyline class="ln" points="${line}"/>${dots}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
+  <p class="hint" id="ptinfo" aria-live="polite">Chạm vào một điểm để xem chỉ số từng ngày.</p>`;
+}
+function trendHtml(es){
+  const w=weekly(es,today),[ct,cc]=CHIP[w.status],dr=w.ok?Math.round(w.delta):0;
+  const sum=w.ok
+    ?`<div class="row" style="justify-content:space-between"><p>7 ngày gần nhất <b>${Math.round(w.cur.idx)}</b> (${w.cur.n} ngày) · 7 ngày trước <b>${Math.round(w.prev.idx)}</b> (${w.prev.n} ngày)</p><span class="chip2 ${cc}">${ct} ${dr>0?"+":""}${dr}</span></div>`
+    :`<p class="hint">Cần ít nhất 3 ngày check-in mỗi tuần để so sánh. 7 ngày gần nhất có ${w.cur.n} ngày, 7 ngày trước đó có ${w.prev.n} ngày.</p>`;
+  const rows=[...es].filter(e=>dayIdx(e)!==null).slice(-14).reverse().map(e=>`<tr><td>${esc(long(e.date))}</td><td>${Math.round(dayIdx(e))}</td></tr>`).join("");
+  const items=w.items.map(x=>{const [t,c]=CHIP[x.status],pct=x.cur===null?0:Math.round(x.cur/4*100);
+    return`<div class="trow"><span class="tl">${esc(x.q.s)}</span><span class="bar" role="img" aria-label="${x.cur===null?"Chưa có dữ liệu":"Mức tốt "+x.cur.toFixed(1)+" trên 4"}"><i style="width:${pct}%"></i></span><span class="chip2 ${c}">${t}</span></div>`}).join("");
+  const tc=triggerCounts(es,today);
+  return`${sum}
+  <h3>Chỉ số ổn định 30 ngày</h3>${chart(es)}
+  <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th><th>Chỉ số</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+  <h3>Từng mặt trong 7 ngày gần nhất</h3><div class="items">${items}</div>
+  <p class="hint">Thanh càng dài càng tốt. Với lo lắng, suy nghĩ lặp lại, khó tập trung và biểu hiện cơ thể, điểm thấp được tính là tốt. Nhãn so với 7 ngày trước đó.</p>
+  ${tc.length?`<h3>Yếu tố kích hoạt trong 14 ngày</h3><div class="chips">${tc.map(([k,n])=>`<span class="chip2">${esc(TRIGL[k])} · ${n} ngày</span>`).join("")}</div>`:""}
+  ${lowStretch(es,today)?`<div class="sup"><p>Trong hai tuần gần đây chỉ số phần lớn dưới 50. Đây chưa phải chẩn đoán, nhưng nên cân nhắc gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần để được đánh giá, nhất là khi mất hứng thú, khó tập trung hay triệu chứng cơ thể kéo dài nhiều tuần.</p></div>`:""}
+  <p class="hint">Chỉ số ổn định từ 0 đến 100, càng cao càng ổn. Nó gộp câu 1–7 và 9, còn câu 8 và 10 không tính điểm. Hãy xem xu hướng theo tuần, đừng kết luận từ một ngày. Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p>`;
+}
+const shortOf=k=>(QUESTIONS.find(q=>q.k===k)||{}).s||"";
+function entryRow(e){
+  const v=dayIdx(e);
+  return`<li><div class="row" style="justify-content:space-between"><b>${esc(long(e.date))}</b><span>${v===null?"—":Math.round(v)+" điểm"}</span></div>
+  ${e.trigger&&e.trigger!=="none"?`<p class="hint">Yếu tố kích hoạt: ${esc(TRIGL[e.trigger]||"")}</p>`:""}
+  ${Object.entries(e.notes||{}).map(([k,t])=>`<p class="note"><i>${esc(shortOf(k))}:</i> ${esc(t)}</p>`).join("")}
+  ${e.safety&&e.safety!=="none"?`<p class="hint">Câu 10: ${esc(SAFEL[e.safety]||"")}</p>`:""}</li>`;
+}
+function partnerView(){
+  const es=checkins.filter(c=>c.who!==uid);
+  if(!es.length)return msg("Người ấy chưa chia sẻ check-in nào","Khi người ấy chọn chia sẻ, tóm tắt sẽ hiện ở đây. Bạn chỉ thấy đúng phần họ cho phép.");
+  const recent=[...es].reverse().slice(0,14);
+  const flag=recent.some(e=>FLAGGED.includes(e.safety)&&e.date>=add(today,-6));
+  return`<section class="card"><p class="eyebrow">Người ấy đã chia sẻ</p><h2>Tiến triển của người ấy</h2>
+  ${flag?`<div class="sup urgent" role="note"><h3>Người ấy đã chia sẻ về suy nghĩ tuyệt vọng hoặc muốn làm đau bản thân</h3><p>Hãy ở bên, lắng nghe, không phán xét và hỏi trực tiếp người ấy cần gì. Khuyến khích người ấy gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần. Nếu người ấy có ý định hoặc kế hoạch làm đau bản thân, gọi 115 hoặc đưa người ấy đến cơ sở cấp cứu gần nhất, đừng để người ấy một mình. Bạn có thể hỗ trợ nhưng không cần tự nhận vai trò therapist.</p><ul>${LINES}</ul></div>`:""}
+  ${trendHtml(es)}</section>
+  <section class="card"><h3>Các check-in gần đây</h3><ul class="elist">${recent.map(entryRow).join("")}</ul>
+  <p class="hint">Chỉ hiển thị những gì người ấy đã chọn chia sẻ. Hãy lắng nghe và trao đổi nhẹ nhàng, đừng dùng số liệu để đánh giá hay gây áp lực.</p></section>`;
+}
+function moodView(){
+  if(!secure)return msg("Cần cài mã riêng cho từng người","Tab Tâm trạng chứa dữ liệu nhạy cảm nên cần mỗi người một mã riêng. Trên Vercel, thêm hai biến CODE_A và CODE_B (hai mã khác nhau), redeploy, rồi mỗi người đăng nhập bằng mã của mình.");
+  const tb=(t,l)=>`<button class="tab" role="tab" data-act="mtab" data-t="${t}" aria-selected="${mtab===t}">${l}</button>`;
+  let h=`<div class="tabs t3" role="tablist">${tb("today","Hôm nay")}${tb("trend","Tiến triển")}${tb("partner","Người ấy")}</div>`;
+  if(mtab==="today")return h+moodForm();
+  if(mtab==="partner")return h+partnerView();
+  const own=ownEntries();
+  return h+(own.length?`<section class="card"><p class="eyebrow">Theo dõi sự cải thiện</p><h2>Tiến triển của bạn</h2>${trendHtml(own)}</section>`:msg("Chưa có check-in nào","Hãy làm check-in đầu tiên ở tab Hôm nay. Sau vài ngày, biểu đồ và so sánh theo tuần sẽ hiện ở đây."));
+}
+
 function loginCard(){
   return`<section class="card"><h2>Vào sổ hẹn hò</h2>
-  <p class="hint">Nhập mã cặp đôi hai người đã thống nhất, rồi chọn bạn là ai. Hai người phải chọn khác nhau.</p>
+  <p class="hint">Nhập mã của bạn. Nếu hai người đang dùng chung một mã thì chọn bạn là Người A hay Người B, hai người phải chọn khác nhau.</p>
   ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}
-  <div class="f"><div><label for="lc">Mã cặp đôi</label><input id="lc" type="password" autocomplete="current-password" maxlength="64"></div>
-  <div><label for="lw">Bạn là</label><select id="lw"><option value="A">Người A</option><option value="B">Người B</option></select></div>
+  <div class="f"><div><label for="lc">Mã của bạn</label><input id="lc" type="password" autocomplete="current-password" maxlength="64"></div>
+  <div><label for="lw">Bạn là (chỉ cần khi dùng chung một mã)</label><select id="lw"><option value="A">Người A</option><option value="B">Người B</option></select></div>
   <button class="btn" data-act="login">Vào</button></div></section>`;
 }
 
 async function api(body){
   const r=await fetch("/api/ideas",{method:body?"POST":"GET",headers:{"content-type":"application/json","x-code":code,"x-user":uid},body:body?JSON.stringify(body):undefined});
-  if(r.status===401){authed=false;ready=false;err="Mã cặp đôi chưa đúng.";try{localStorage.removeItem("hh")}catch{}throw 401}
+  if(r.status===401){authed=false;ready=false;err="Mã chưa đúng.";try{localStorage.removeItem("hh")}catch{}throw 401}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
   return j;
 }
-function apply(j){const s=JSON.stringify(j.ideas),ch=s!==last;last=s;ideas=j.ideas;ready=true;return ch}
+function apply(j){const s=JSON.stringify([j.ideas,j.checkins]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];secure=!!j.secure;if(j.who)uid=j.who;ready=true;return ch}
 async function load(silent){
   try{const ch=apply(await api());if(ch||!silent)render()}
   catch(e){if(e===401)render(true);else if(!silent){err="Chưa kết nối được, bạn thử lại nhé.";render()}}
@@ -278,6 +495,7 @@ async function act(body,reset){
   if(busy)return;busy=true;err="";
   try{apply(await api(body))}catch(e){if(e!==401)err=(e&&e.message)||"Chưa lưu được, bạn thử lại nhé."}
   busy=false;render((reset&&!err)||!authed);
+  return !err&&authed;
 }
 function save(){
   const f=form();
@@ -297,12 +515,22 @@ app.addEventListener("click",e=>{
   const a=b.dataset.act,id=b.dataset.id;
   if(a==="login"){
     code=$("lc").value.trim();uid=$("lw").value;
-    if(!code){err="Hãy nhập mã cặp đôi.";render(true);return}
+    if(!code){err="Hãy nhập mã của bạn.";render(true);return}
     authed=true;ready=false;err="";
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){authed=false;ready=false;ideas=[];last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){authed=false;ready=false;ideas=[];checkins=[];draft=null;mode="love";last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";render(true)}
+  else if(a==="mtab"){mtab=b.dataset.t;err="";mmsg="";cdel=false;render(true)}
+  else if(a==="csave")csave();
+  else if(a==="shareNow"){draft.shared=true;draft.shareSafety=true;csave()}
+  else if(a==="ccopy")ccopy();
+  else if(a==="clr"){const k=b.dataset.k,q=QUESTIONS.find(x=>x.k===k);if(q.o)delete draft.scores[k];else draft[k]=null;app.querySelectorAll('input[name="'+k+'"]').forEach(r=>{r.checked=false});if(k==="safety")$("sp").innerHTML=""}
+  else if(a==="cdel"){cdel=true;render()}
+  else if(a==="cdelno"){cdel=false;render()}
+  else if(a==="cdelyes"){cdel=false;const dt=draft.date;act({action:"delcheckin",date:dt}).then(ok=>{if(ok){loadDraft(dt);mmsg="Đã xoá check-in.";render(true)}})}
+  else if(a==="pt"){const i=$("ptinfo");if(i)i.textContent=long(b.dataset.d)+": chỉ số "+b.dataset.v+"/100"}
   else if(a==="pick"){sel=b.dataset.d;err="";delAsk=null;render(true)}
   else if(a==="tab"){tab=b.dataset.tab;err="";delAsk=null;render(true)}
   else if(a==="prev"||a==="next"){const n=a==="prev"?-7:7;wk=add(wk,n);sel=add(sel,n);err="";render(true)}
@@ -317,8 +545,20 @@ app.addEventListener("click",e=>{
   else if(a==="delno"){delAsk=null;render()}
   else if(a==="delyes"){delAsk=null;act({action:"del",id})}
 });
-app.addEventListener("input",e=>{if(e.target.closest("#frm"))preview()});
+app.addEventListener("input",e=>{if(e.target.closest("#frm"))preview();const n=e.target.dataset&&e.target.dataset.n;if(n&&draft)draft.notes[n]=e.target.value});
+app.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.type==="radio"&&draft){
+    const q=QUESTIONS.find(x=>x.k===t.name);if(!q)return;
+    if(q.o)draft.scores[q.k]=+t.value;else draft[q.k]=t.value;
+    mmsg="";if(q.k==="safety")$("sp").innerHTML=support(draft.safety);
+  }
+  else if(t.id==="sh"){draft.shared=t.checked;if(!t.checked)draft.shareSafety=false;$("shs").disabled=!t.checked;$("shs").checked=draft.shareSafety}
+  else if(t.id==="shs")draft.shareSafety=t.checked;
+  else if(t.id==="md"&&t.value&&t.value<=today){loadDraft(t.value);mmsg="";cdel=false;render(true)}
+});
 app.addEventListener("keydown",e=>{
+  if(e.target.classList&&e.target.classList.contains("hit")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
   if(e.key!=="Enter")return;
   if(e.target.id==="gtext"){e.preventDefault();guess(e.target.dataset.id)}
   else if(e.target.id==="lc"){e.preventDefault();app.querySelector('[data-act="login"]').click()}
@@ -327,7 +567,7 @@ app.addEventListener("keydown",e=>{
 try{const s=JSON.parse(localStorage.getItem("hh")||"null");if(s&&s.code&&(s.uid==="A"||s.uid==="B")){code=s.code;uid=s.uid;authed=true}}catch{}
 render(true);
 if(authed)load();
-// ponytail: hỏi lại server mỗi 6 giây thay cho realtime; đủ cho hai người.
-setInterval(()=>{if(authed&&!busy&&!document.hidden)load(true)},6000);
+// ponytail: hỏi lại server mỗi 15 giây thay cho realtime; đủ cho hai người.
+setInterval(()=>{if(authed&&!busy&&!document.hidden)load(true)},15000);
 </script>
 </body></html>
