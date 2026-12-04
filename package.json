@@ -1,0 +1,9 @@
+{
+  "name": "hen-ho-bi-mat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web hẹn hò cho cặp đôi: ra đề, đoán qua 5 gợi ý, nhận quà",
+  "scripts": {
+    "test": "node test.js"
+  }
+}

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Hẹn Hò Bí Mật</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one 560px column. Header with shared star jar, week strip, two tabs (guess / make), one day card at a time. Pastel sticker look: chunky borders, offset shadows, round shapes. */
+:root{
+  --bg:#fff1f4; --surface:#ffffff; --surface2:#ffe3ea; --ink:#3d2340; --muted:#7d5c80; --line:#f4c3d0;
+  --berry:#d6385f; --berry-ink:#ffffff; --lav:#6f5cc4; --lav-bg:#ece7ff; --gold:#f0a30f; --ok:#23805a; --ok-bg:#dff5ea;
+  --f-display:"Fredoka","Nunito",system-ui,sans-serif; --f-body:"Nunito",system-ui,sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#241527; --surface:#33203a; --surface2:#46294e; --ink:#fde9ef; --muted:#cfaed1; --line:#5c3b64;
+    --berry:#ff7595; --berry-ink:#2a0f1a; --lav:#b9acf7; --lav-bg:#3b3264; --gold:#ffc24d; --ok:#62d9a3; --ok-bg:#1f4034;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#241527; --surface:#33203a; --surface2:#46294e; --ink:#fde9ef; --muted:#cfaed1; --line:#5c3b64;
+  --berry:#ff7595; --berry-ink:#2a0f1a; --lav:#b9acf7; --lav-bg:#3b3264; --gold:#ffc24d; --ok:#62d9a3; --ok-bg:#1f4034;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;margin:0}
+.wrap{max-width:560px;margin:0 auto;padding-block:max(20px,env(safe-area-inset-top,0px)) 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap>*+*{margin-top:14px}
+svg.ic{width:20px;height:20px;fill:currentColor;flex:none}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:1.75rem}
+h2{font-size:1.3rem}
+h3{font-size:1rem}
+p{margin:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand svg{width:34px;height:34px;color:var(--berry);fill:currentColor}
+.tag{color:var(--muted);font-size:.9rem}
+.jar{display:flex;align-items:center;gap:6px;background:var(--surface2);border-radius:999px;padding:.35rem .85rem;font-weight:800}
+.jar svg{color:var(--gold)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav b{font-family:var(--f-display);font-weight:500}
+.ib{width:42px;height:42px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.3rem;cursor:pointer;line-height:1}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;gap:0;padding:7px 0 5px;border-radius:14px;border:2px solid transparent;background:var(--surface);color:var(--ink);cursor:pointer;font-family:inherit;min-width:0}
+.day small{font-size:.7rem;color:var(--muted);font-weight:700}
+.day strong{font-family:var(--f-display);font-weight:500;font-size:1.15rem}
+.day.today{border-color:var(--lav)}
+.day[aria-pressed="true"]{background:var(--berry);color:var(--berry-ink)}
+.day[aria-pressed="true"] small,.day[aria-pressed="true"] .mk span{color:inherit}
+.mk{display:flex;gap:2px;height:16px;font-size:.72rem;font-weight:800}
+.n{color:var(--berry)} .ok{color:var(--ok)} .me{color:var(--lav)}
+.legend{font-size:.78rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface2);padding:5px;border-radius:999px}
+.tab{border:0;background:transparent;color:var(--ink);font:700 .95rem var(--f-body);padding:.55rem;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--surface);box-shadow:0 2px 0 var(--line)}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 5px 0 var(--line);display:flex;flex-direction:column;gap:12px;min-width:0}
+.eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.hint{font-size:.88rem;color:var(--muted)}
+.clues{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.clue{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:14px;background:var(--lav-bg);min-width:0}
+.clue .b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:600 .85rem var(--f-display)}
+.clue p{min-width:0;overflow-wrap:anywhere}
+.clue.shut{background:transparent;border:2px dashed var(--line);color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1 1 180px;min-width:0}
+.stars{color:var(--ink);font-weight:800;font-size:.9rem}
+.btn{border:0;border-radius:999px;padding:.65rem 1.15rem;background:var(--berry);color:var(--berry-ink);font:800 .95rem var(--f-body);cursor:pointer}
+.btn.alt{background:var(--surface2);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--muted);border:2px solid var(--line)}
+.btn.sm{padding:.25rem .7rem;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+label{display:block;font-weight:800;font-size:.88rem;margin-bottom:4px}
+input,select{width:100%;padding:.65rem .8rem;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit}
+.f{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:0;border-radius:999px;background:var(--surface2);color:var(--ink);font:700 .78rem var(--f-body);padding:.3rem .7rem;cursor:pointer}
+.guesses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.guesses li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.92rem}
+.gm{font-weight:800}
+.gm.y{color:var(--ok)} .gm.x{color:var(--berry)}
+.win{text-align:center;align-items:center}
+.win .big{width:84px;height:84px;fill:var(--berry);animation:pop .7s cubic-bezier(.3,1.5,.5,1) both}
+.win .stars{font-size:1.4rem;color:var(--gold);letter-spacing:.15em;animation:pop .7s .25s both}
+.reward{width:100%;background:var(--ok-bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.reward .rw{font:600 1.15rem var(--f-display)}
+.empty{align-items:center;text-align:center;border-style:dashed;box-shadow:none}
+.empty svg{width:40px;height:40px;fill:var(--line)}
+.err{background:var(--surface2);border-radius:12px;padding:.55rem .85rem;font-weight:700}
+.status{font-weight:700}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.win .big,.win .stars{animation:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="hrt" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+  <symbol id="str" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+</svg>
+<div class="wrap" id="app"></div>
+
+<script>
+/*pure*/
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>add(s,-((parse(s).getDay()+6)%7));
+const dm=s=>{const d=parse(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)};
+const WD=["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"],WS=["CN","T2","T3","T4","T5","T6","T7"];
+const long=s=>WD[parse(s).getDay()]+" "+dm(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+const MOOD=["lãng mạn","vui nhộn","thư giãn","phiêu lưu","ấm cúng"];
+const TIME=["buổi sáng","buổi trưa","buổi chiều","buổi tối","cả ngày"];
+const PLACE=["trong nhà","ngoài trời","cả trong nhà lẫn ngoài trời"];
+const COST=["miễn phí","tiết kiệm","hơi xa xỉ"];
+const CAT=["ăn uống","xem và nghe","vận động","khám phá","tự tay làm","ở nhà bên nhau"];
+const GIFTS=["Một cái ôm thật chặt","Massage vai 10 phút","Được chọn phim tối nay","Người ấy rửa chén hôm nay","Một nụ hôn lên má"];
+function build(f){
+  const a=f.answer.trim(),n=norm(a),w=n.split(" ");
+  const first=(a.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase();
+  return[
+    `Không khí của buổi hẹn này là ${f.mood}.`,
+    `Diễn ra ${f.time}, ${f.place}.`,
+    `Thuộc nhóm “${f.cat}”, ngân sách ${f.cost}.`,
+    f.custom.trim()||`Từ đầu tiên của đáp án có ${w[0].length} chữ cái.`,
+    `Đáp án có ${w.length} từ, bắt đầu bằng chữ “${first}”, tổng ${n.replace(/ /g,"").length} chữ cái.`
+  ];
+}
+/*end*/
+
+const $=id=>document.getElementById(id);
+const app=$("app");
+let uid=null,code="",canWrite=true,authed=false,ideas=[],last="";
+let ready=false,failed=false,slow=false,busy=false;
+const today=iso(new Date());
+let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
+
+const opt=a=>a.map(x=>`<option>${esc(x)}</option>`).join("");
+const msg=(t,s)=>`<div class="card empty"><svg><use href="#hrt"/></svg><h2>${esc(t)}</h2><p class="hint">${esc(s)}</p></div>`;
+
+function head(){
+  const total=ideas.filter(i=>i.solved).reduce((s,i)=>s+(i.stars||0),0);
+  return`<div class="top"><div class="brand"><svg><use href="#hrt"/></svg><div><h1>Hẹn Hò Bí Mật</h1><p class="tag">Mỗi ngày một bất ngờ nhỏ cho hai người</p></div></div>
+  <div class="jar" title="Tổng số sao hai người đã gom"><svg class="ic"><use href="#str"/></svg>${total} sao</div>${authed?'<button class="btn ghost sm" data-act="logout">Thoát</button>':""}</div>`;
+}
+function weekNav(){
+  return`<div class="nav"><button class="ib" data-act="prev" aria-label="Tuần trước">‹</button>
+  <div class="row" style="justify-content:center"><b>${dm(wk)} – ${dm(add(wk,6))}</b>${wk!==monday(today)?`<button class="btn alt sm" data-act="now">Hôm nay</button>`:""}</div>
+  <button class="ib" data-act="next" aria-label="Tuần sau">›</button></div>`;
+}
+function strip(){
+  let h='<div class="strip">';
+  for(let i=0;i<7;i++){
+    const d=add(wk,i),dd=parse(d);
+    const mine=ideas.some(x=>x.date===d&&x.authorId===uid);
+    const th=ideas.filter(x=>x.date===d&&x.authorId!==uid);
+    const mk=(th.length?(th.every(x=>x.solved)?'<span class="ok">✓</span>':'<span class="n">♥</span>'):"")+(mine?'<span class="me">✎</span>':"");
+    h+=`<button class="day${d===today?" today":""}" data-act="pick" data-d="${d}" aria-pressed="${d===sel}" aria-label="${esc(long(d))}"><small>${WS[dd.getDay()]}</small><strong>${dd.getDate()}</strong><span class="mk">${mk}</span></button>`;
+  }
+  return h+`</div><p class="legend"><span><span class="n">♥</span> đề mới cho bạn</span><span><span class="ok">✓</span> đã đoán trúng</span><span><span class="me">✎</span> bạn đã ra đề</span></p>`;
+}
+const tabsHtml=()=>`<div class="tabs" role="tablist"><button class="tab" role="tab" data-act="tab" data-tab="guess" aria-selected="${tab==="guess"}">Mình đoán</button><button class="tab" role="tab" data-act="tab" data-tab="make" aria-selected="${tab==="make"}">Mình ra đề</button></div>`;
+
+function clueList(c,upto,owner){
+  return`<ol class="clues">${Array.from({length:5},(_,i)=>c[i]).map((t,i)=>i<upto||owner?`<li class="clue"><span class="b">${i+1}</span><p>${esc(t)}</p></li>`:`<li class="clue shut"><span class="b">?</span><p>Gợi ý ${i+1} đang khoá</p></li>`).join("")}</ol>`;
+}
+function guessLog(x,owner){
+  if(!x.guesses.length)return"";
+  return`<ul class="guesses">${x.guesses.map((g,i)=>`<li><span class="gm ${g.ok?"y":"x"}">${g.ok?"✓":"✗"}</span><span>${esc(g.t)}</span>${owner&&!g.ok&&!x.solved?`<button class="btn alt sm" data-act="mark" data-id="${esc(x.id)}" data-i="${i}">Tính là đúng</button>`:""}</li>`).join("")}</ul>`;
+}
+
+function guessPanel(){
+  const x=ideas.find(i=>i.date===sel&&i.authorId!==uid);
+  if(!x)return msg("Chưa có đề cho ngày này","Khi người ấy ra đề, ngày này sẽ hiện trái tim trên dải tuần.");
+  if(sel>today)return msg("Đề này mở vào "+long(sel),"Người ấy đã chuẩn bị một bất ngờ. Đợi đến ngày nhé!");
+  const who="Người ấy",id=esc(x.id);
+  if(x.solved){
+    const last=[...x.guesses].reverse().find(g=>g.ok);
+    return`<section class="card win"><svg class="big"><use href="#hrt"/></svg><h2>Đúng rồi!</h2>
+    <p>Đáp án: <b>${esc(x.answer||(last?last.t:""))}</b></p><p class="stars" aria-label="${x.stars} sao">${stars(x.stars)}</p><p class="hint">Dùng ${x.revealed}/5 gợi ý</p>
+    <div class="reward"><p class="eyebrow">Phần thưởng từ ${who}</p><p class="rw">${esc(x.reward)}</p><p>${x.claimed?"Đã nhận quà ✓":"Chờ "+who+" trao quà nhé."}</p></div></section>`;
+  }
+  const rev=x.revealed;
+  return`<section class="card"><p class="eyebrow">Đề của ${who} · ${esc(long(sel))}</p>
+  <h2>${sel===today?"Hôm nay mình hẹn hò thế nào nhỉ?":"Buổi hẹn ngày "+dm(sel)+" là gì nhỉ?"}</h2>
+  ${clueList(x.clues,rev,false)}
+  <div class="row"><button class="btn alt" data-act="more" data-id="${id}" ${rev>=5?"disabled":""}>Mở thêm gợi ý (${rev}/5)</button><span class="stars">Đoán trúng lúc này: ${6-rev} sao</span></div>
+  <div class="row"><input id="gtext" data-id="${id}" maxlength="60" autocomplete="off" placeholder="Bạn nghĩ đó là gì?" aria-label="Câu trả lời của bạn"><button class="btn" data-act="guess" data-id="${id}">Đoán!</button></div>
+  ${guessLog(x,false)}<p class="hint">Có một phần thưởng bí mật đang chờ nếu bạn đoán trúng.</p></section>`;
+}
+
+function mineCard(x){
+  const a=x,id=esc(x.id);
+  return`<section class="card"><p class="eyebrow">Đề của bạn · ${esc(long(sel))}</p>
+  <h2>${esc(a?a.answer:"Đáp án chỉ bạn nhìn thấy")}</h2>${a&&a.alts?`<p class="hint">Cũng tính là đúng: ${esc(a.alts)}</p>`:""}
+  ${clueList(x.clues,5,true)}
+  <p class="status">${x.solved?`Người ấy đã đoán trúng! ${stars(x.stars)}`:x.guesses.length?`Người ấy đã đoán ${x.guesses.length} lần, mở ${x.revealed}/5 gợi ý.`:"Người ấy chưa đoán lần nào."}</p>
+  ${guessLog(x,true)}
+  <p>Phần thưởng: <b>${esc(x.reward)}</b></p>
+  ${x.solved?`<div class="row"><button class="btn alt" data-act="claim" data-id="${id}">${x.claimed?"Đã trao quà ✓ (bấm để bỏ)":"Đánh dấu đã trao quà"}</button></div>`:""}
+  <div class="row">${delAsk===x.id?`<span>Xoá đề này?</span><button class="btn alt sm" data-act="delyes" data-id="${id}">Xoá</button><button class="btn ghost sm" data-act="delno">Giữ lại</button>`:`<button class="btn ghost sm" data-act="del" data-id="${id}">Xoá đề</button><span class="hint">Muốn sửa? Xoá rồi tạo lại.</span>`}</div></section>`;
+}
+
+function makePanel(){
+  if(!uid||!canWrite)return msg("Bạn đang ở chế độ chỉ xem","Hãy nhờ chủ trang cấp quyền Contributor (người đóng góp) để ra đề và đoán đề.");
+  const mine=ideas.find(i=>i.date===sel&&i.authorId===uid);
+  if(mine)return mineCard(mine);
+  return`<section class="card"><p class="eyebrow">Ra đề · ${esc(long(sel))}</p><h2>Bạn muốn rủ người ấy làm gì?</h2>
+  <p class="hint">Viết ý tưởng hẹn hò. Trang sẽ tự sinh 5 gợi ý để người ấy đoán.</p>
+  <div class="f" id="frm">
+    <div><label for="fa">Ý tưởng hẹn hò (đáp án)</label><input id="fa" maxlength="60" autocomplete="off" placeholder="Ví dụ: Đi xem phim"></div>
+    <div><label for="fo">Đáp án khác cũng tính (không bắt buộc)</label><input id="fo" maxlength="120" autocomplete="off" placeholder="Ví dụ: xem phim, đi rạp, đi coi phim"></div>
+    <div class="grid2">
+      <div><label for="fm">Không khí</label><select id="fm">${opt(MOOD)}</select></div>
+      <div><label for="ft">Thời gian</label><select id="ft">${opt(TIME)}</select></div>
+      <div><label for="fs">Địa điểm</label><select id="fs">${opt(PLACE)}</select></div>
+      <div><label for="fk">Ngân sách</label><select id="fk">${opt(COST)}</select></div>
+      <div><label for="fg">Nhóm hoạt động</label><select id="fg">${opt(CAT)}</select></div>
+    </div>
+    <div><label for="fc">Gợi ý riêng của bạn (không bắt buộc)</label><input id="fc" maxlength="100" autocomplete="off" placeholder="Ví dụ: Có bắp rang bơ"></div>
+    <div><label for="fr">Phần thưởng nếu người ấy đoán trúng</label><input id="fr" maxlength="80" autocomplete="off" placeholder="Ví dụ: Một cái ôm thật chặt">
+      <div class="chips">${GIFTS.map(g=>`<button type="button" class="chip" data-act="gift" data-r="${esc(g)}">${esc(g)}</button>`).join("")}</div></div>
+    <div><h3>5 gợi ý sẽ hiện thế này</h3><div id="pv" style="margin-top:8px"></div></div>
+    <div class="row"><button class="btn" data-act="save" ${busy?"disabled":""}>Gửi đề cho người ấy</button></div>
+  </div></section>`;
+}
+
+function view(){
+  let h=head();
+  if(!authed)return h+loginCard();
+  h+=weekNav()+strip()+tabsHtml();
+  if(err)h+=`<p class="err" role="alert">${esc(err)}</p>`;
+  if(!ready)return h+msg("Đang mở sổ hẹn hò…",slow?"Mạng hơi chậm, trang vẫn đang thử kết nối.":"");
+  return h+(tab==="guess"?guessPanel():makePanel());
+}
+
+function render(reset){
+  const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:"",pos=fid?a.selectionStart:0;
+  const v={};
+  if(!reset)app.querySelectorAll("input[id],select[id]").forEach(e=>v[e.id]=e.value);
+  app.innerHTML=view();
+  for(const k in v){const e=$(k);if(e)e.value=v[k]}
+  if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
+  if($("pv"))preview();
+}
+
+const form=()=>({answer:$("fa").value,alts:$("fo").value,mood:$("fm").value,time:$("ft").value,place:$("fs").value,cost:$("fk").value,cat:$("fg").value,custom:$("fc").value,reward:$("fr").value});
+function preview(){
+  const f=form();
+  $("pv").innerHTML=norm(f.answer)?clueList(build(f),5,true):`<p class="hint">Nhập ý tưởng hẹn hò để xem 5 gợi ý.</p>`;
+}
+
+function loginCard(){
+  return`<section class="card"><h2>Vào sổ hẹn hò</h2>
+  <p class="hint">Nhập mã cặp đôi hai người đã thống nhất, rồi chọn bạn là ai. Hai người phải chọn khác nhau.</p>
+  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}
+  <div class="f"><div><label for="lc">Mã cặp đôi</label><input id="lc" type="password" autocomplete="current-password" maxlength="64"></div>
+  <div><label for="lw">Bạn là</label><select id="lw"><option value="A">Người A</option><option value="B">Người B</option></select></div>
+  <button class="btn" data-act="login">Vào</button></div></section>`;
+}
+
+async function api(body){
+  const r=await fetch("/api/ideas",{method:body?"POST":"GET",headers:{"content-type":"application/json","x-code":code,"x-user":uid},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){authed=false;ready=false;err="Mã cặp đôi chưa đúng.";try{localStorage.removeItem("hh")}catch{}throw 401}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
+  return j;
+}
+function apply(j){const s=JSON.stringify(j.ideas),ch=s!==last;last=s;ideas=j.ideas;ready=true;return ch}
+async function load(silent){
+  try{const ch=apply(await api());if(ch||!silent)render()}
+  catch(e){if(e===401)render(true);else if(!silent){err="Chưa kết nối được, bạn thử lại nhé.";render()}}
+}
+async function act(body,reset){
+  if(busy)return;busy=true;err="";
+  try{apply(await api(body))}catch(e){if(e!==401)err=(e&&e.message)||"Chưa lưu được, bạn thử lại nhé."}
+  busy=false;render((reset&&!err)||!authed);
+}
+function save(){
+  const f=form();
+  if(!norm(f.answer)){err="Hãy nhập ý tưởng hẹn hò trước nhé.";render();return}
+  act({action:"create",date:sel,answer:f.answer.trim(),alts:f.alts.trim(),clues:build(f),reward:f.reward.trim()||GIFTS[0]},true);
+}
+function guess(id){
+  const el=$("gtext");
+  if(!el||!norm(el.value))return;
+  const text=el.value.trim().slice(0,60);
+  el.value="";
+  act({action:"guess",id,text});
+}
+
+app.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id;
+  if(a==="login"){
+    code=$("lc").value.trim();uid=$("lw").value;
+    if(!code){err="Hãy nhập mã cặp đôi.";render(true);return}
+    authed=true;ready=false;err="";
+    try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
+    render(true);load();
+  }
+  else if(a==="logout"){authed=false;ready=false;ideas=[];last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="pick"){sel=b.dataset.d;err="";delAsk=null;render(true)}
+  else if(a==="tab"){tab=b.dataset.tab;err="";delAsk=null;render(true)}
+  else if(a==="prev"||a==="next"){const n=a==="prev"?-7:7;wk=add(wk,n);sel=add(sel,n);err="";render(true)}
+  else if(a==="now"){wk=monday(today);sel=today;render(true)}
+  else if(a==="gift"){$("fr").value=b.dataset.r}
+  else if(a==="save")save();
+  else if(a==="guess")guess(id);
+  else if(a==="more")act({action:"more",id});
+  else if(a==="mark")act({action:"mark",id,i:+b.dataset.i});
+  else if(a==="claim")act({action:"claim",id});
+  else if(a==="del"){delAsk=id;render()}
+  else if(a==="delno"){delAsk=null;render()}
+  else if(a==="delyes"){delAsk=null;act({action:"del",id})}
+});
+app.addEventListener("input",e=>{if(e.target.closest("#frm"))preview()});
+app.addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;
+  if(e.target.id==="gtext"){e.preventDefault();guess(e.target.dataset.id)}
+  else if(e.target.id==="lc"){e.preventDefault();app.querySelector('[data-act="login"]').click()}
+});
+
+try{const s=JSON.parse(localStorage.getItem("hh")||"null");if(s&&s.code&&(s.uid==="A"||s.uid==="B")){code=s.code;uid=s.uid;authed=true}}catch{}
+render(true);
+if(authed)load();
+// ponytail: hỏi lại server mỗi 6 giây thay cho realtime; đủ cho hai người.
+setInterval(()=>{if(authed&&!busy&&!document.hidden)load(true)},6000);
+</script>
+</body></html>
