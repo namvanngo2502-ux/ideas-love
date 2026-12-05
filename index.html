@@ -103,7 +103,14 @@ textarea{resize:vertical}
 .banner{display:flex;gap:10px;align-items:center;background:var(--lav-bg);border-radius:16px;padding:10px 12px}
 .banner p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .banner .ic{flex:none;width:20px;height:20px;color:var(--berry)}
-.cheer{text-align:center;align-items:center}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}
+.bk{position:absolute;inset:0;background:rgba(60,20,40,.5)}
+.dlg{position:relative;max-height:90vh;overflow:auto;width:min(100%,420px);background:var(--surface);border-radius:24px;padding:22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.3);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dlg{animation:none}}
+.prog{font:800 1.1rem var(--f-display);margin:0;color:var(--ok)}
+.prog.down{color:var(--berry)}
+.cheer{display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center}
 .cheer .big{width:44px;height:44px;color:var(--berry);fill:currentColor}
 .grp{margin:14px 0 0;color:var(--lav)}
 .nd summary{cursor:pointer;font-weight:700;color:var(--muted)}
@@ -469,10 +476,11 @@ function qHtml(q,i){
 function cheerHtml(){
   const c=cheer(ownEntries(),draft.date);if(!c)return"";
   const chip=c.delta===null||c.flagged?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} so với lần trước</span>`;
-  return`<section class="card cheer" role="status"><svg class="big"><use href="#hrt"/></svg><h2>Cảm ơn bạn đã check-in</h2>
+  const prog=c.delta===null||c.flagged?"":c.status==="up"?"Bạn đã tiến bộ so với lần trước!":c.status==="down"?"Hôm nay hơi chùng xuống, và vậy cũng không sao.":"Bạn đang giữ vững nhịp.";
+  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh"><svg class="big"><use href="#hrt"/></svg><h2 id="chh">Cảm ơn bạn đã check-in</h2>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
   ${c.idx!==null&&!c.flagged?`<p class="row"><span class="chip2">Chỉ số hôm nay ${Math.round(c.idx)}/100</span>${chip}</p>`:""}
   ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}
-  <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div></section>`;
+  <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div><button class="btn ghost sm" id="cx" data-act="cclose">Đóng</button></section></div>`;
 }
 
 function moodForm(){
@@ -496,7 +504,7 @@ function csave(){
   QUESTIONS.forEach(q=>{if(q.o&&Number.isInteger(d.scores[q.k]))scores[q.k]=d.scores[q.k]});
   for(const k in d.notes)if(d.notes[k].trim())notes[k]=d.notes[k].trim();
   if(!Object.keys(scores).length&&!d.triggers.length&&!d.safety&&!Object.keys(notes).length){err="Hãy trả lời ít nhất một câu.";render();return}
-  act({action:"checkin",date:d.date,scores,triggers:d.triggers,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";showCheer=true;render(true);window.scrollTo(0,0)}});
+  act({action:"checkin",date:d.date,scores,triggers:d.triggers,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";showCheer=true;render(true);const x=$("cx");if(x)x.focus()}});
 }
 function copyText(){
   const d=draft,L=["Checklist theo dõi tâm lý hằng ngày","Ngày đánh giá: "+full(d.date),""];
@@ -732,6 +740,7 @@ app.addEventListener("click",e=>{
   }
   else if(a==="logout"){authed=false;ready=false;ideas=[];checkins=[];msgs=[];showCheer=false;draft=null;mode="love";names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
+  else if(a==="cclose"){showCheer=false;render()}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
   else if(a==="mpre"){const t=$("mtext");t.value=PRESETS[+b.dataset.i];t.focus()}
   else if(a==="msend"){const t=$("mtext").value.trim();if(!t){err="Hãy viết nội dung lời nhắn.";render();return}act({action:"sendmsg",text:t}).then(ok=>{if(ok){mmsg="Đã gửi lời nhắn.";render(true)}})}
@@ -778,6 +787,7 @@ app.addEventListener("change",e=>{
   else if(t.id==="md"&&t.value&&t.value<=today){loadDraft(t.value);mmsg="";cdel=false;render(true)}
 });
 app.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&showCheer){showCheer=false;render();return}
   if(e.target.classList&&e.target.classList.contains("hit")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
   if(e.key!=="Enter")return;
   if(e.target.id==="gtext"){e.preventDefault();guess(e.target.dataset.id)}
