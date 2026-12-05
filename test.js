@@ -79,7 +79,7 @@ async function secure() {
   assert.equal((await call("GET", "sai", "A")).s, 401);
   assert.equal((await call("GET", "ma-a", "B")).j.who, "A"); // mã quyết định người dùng, không tin x-user
 
-  const entry = { action: "checkin", date: T, scores: { q1: 3, q4: 1 }, trigger: "work", safety: "fleeting", notes: { q1: "hơi nặng", safety: "ghi chú riêng" } };
+  const entry = { action: "checkin", date: T, scores: { q1: 3, q4nhac: 1 }, triggers: ["work", "none", "love", "bogus"], safety: "fleeting", notes: { q1: "hơi nặng", safety: "ghi chú riêng" } };
   let r = await call("POST", "ma-a", "A", { ...entry, shared: false });
   assert.equal(r.s, 200);
   assert.equal(r.j.checkins.length, 1);
@@ -90,6 +90,7 @@ async function secure() {
   assert.equal(c.who, "A");
   assert.equal(c.safety, null);
   assert.equal(c.notes.q1, "hơi nặng");
+  assert.deepEqual(c.triggers, ["work", "love"]); // "none" bị bỏ khi có lựa chọn khác, giá trị lạ bị loại
   assert.ok(!("safety" in c.notes));
   assert.ok(!JSON.stringify((await call("GET", "ma-b", "B")).j).includes("ghi chú riêng"));
 
@@ -110,6 +111,40 @@ async function secure() {
   assert.equal((await call("GET", "ma-a", "A")).j.checkins.length, 1);
   assert.equal((await call("POST", "ma-a", "A", { action: "delcheckin", date: T })).j.checkins.length, 0);
 
+  // lời nhắn: chỉ hai người trong cuộc thấy, người nhận đánh dấu đã xem
+  assert.equal((await call("POST", "ma-a", "A", { action: "sendmsg", text: "   " })).s, 400);
+  r = await call("POST", "ma-a", "A", { action: "sendmsg", text: "Nhớ bạn <b>nhiều</b>" });
+  assert.equal(r.s, 200);
+  assert.equal(r.j.messages.length, 1);
+  assert.equal(r.j.messages[0].read, false);
+  r = await call("GET", "ma-b", "B");
+  assert.equal(r.j.messages[0].from, "A");
+  assert.equal(r.j.messages[0].to, "B");
+  r = await call("POST", "ma-a", "A", { action: "readmsg" }); // người gửi không tự đánh dấu đã xem
+  assert.equal(r.j.messages[0].read, false);
+  r = await call("POST", "ma-b", "B", { action: "readmsg" });
+  assert.equal(r.j.messages[0].read, true);
+  assert.equal((await call("POST", "ma-b", "B", { action: "sendmsg", text: "x".repeat(400) })).j.messages.at(-1).text.length, 300);
+
+  // đặt tên, tuỳ chọn tự chia sẻ, chỉnh câu hỏi
+  r = await call("POST", "ma-a", "A", { action: "setnames", A: "Lan", B: "Minh" });
+  assert.deepEqual((await call("GET", "ma-b", "B")).j.cfg.names, { A: "Lan", B: "Minh" });
+  r = await call("POST", "ma-a", "A", { action: "setpref", autoShare: true, autoSafety: true });
+  assert.deepEqual(r.j.pref, { autoShare: true, autoSafety: true });
+  assert.ok(!("autoShare" in ((await call("GET", "ma-b", "B")).j.pref || {})));
+  const items = JSON.parse(JSON.stringify(ui().QUESTIONS));
+  items[0].t = "Lo lắng (đã sửa)";
+  items.splice(1, 0, { k: "cmoi", s: "Câu mới", t: "Câu mới", d: "", o: ["a", "b", "c", "d", "e"] });
+  r = await call("POST", "ma-a", "A", { action: "setq", items });
+  assert.equal(r.s, 200);
+  assert.equal(r.j.cfg.items[0].t, "Lo lắng (đã sửa)");
+  assert.equal(r.j.cfg.items.find((x) => x.k === "q4nhac").g, "hungthu");
+  assert.equal((await call("POST", "ma-a", "A", { action: "checkin", date: T, scores: { cmoi: 4 } })).s, 200);
+  assert.equal((await call("POST", "ma-a", "A", { action: "setq", items: items.filter((x) => x.k !== "safety") })).s, 400);
+  assert.equal((await call("POST", "ma-a", "A", { action: "setq", items: items.map((x) => (x.k === "q1" ? { ...x, o: ["a", "b"] } : x)) })).s, 400);
+  r = await call("POST", "ma-b", "B", { action: "resetq" });
+  assert.equal(r.j.cfg.items, null);
+
   // hai mã trùng nhau là cấu hình sai
   const same = load({ CODE_A: "x", CODE_B: "x" });
   assert.equal((await same("GET", "x", "A")).s, 500);
@@ -123,40 +158,77 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,set q(v){QUESTIONS=v}}")();
+  return m;
+}
+function uiTests(m) {
   const today = "2026-12-04";
-  // g = mức "tốt" của mọi câu: câu 1, 2, 3, 7 đảo chiều (điểm thấp là tốt)
-  const mk = (date, g, trigger) => ({ date, trigger, scores: Object.fromEntries(m.QUESTIONS.filter((q) => q.o).map((q) => [q.k, q.bad ? 4 - g : g])) });
+  const scaleQs = m.QUESTIONS.filter((q) => q.o);
+  // mọi câu thang điểm đều có đúng 5 mức; mã câu khớp với danh sách API chấp nhận
+  assert.ok(scaleQs.every((q) => q.o.length === 5 && q.o.every((x) => x.trim())));
+  const api = fs.readFileSync(path.join(__dirname, "api/ideas.js"), "utf8").match(/const QKEYS = (\[.*?\]);/)[1];
+  assert.deepEqual(JSON.parse(api), scaleQs.map((q) => q.k));
+  // g = mức "tốt" của mọi câu (0 tệ nhất, 4 tốt nhất)
+  const mk = (date, g, triggers) => ({ date, triggers, scores: Object.fromEntries(scaleQs.map((q) => [q.k, g])) });
   const days = (from, n, g) => Array.from({ length: n }, (_, i) => mk(m.add(today, from - i), g));
 
   assert.equal(m.dayIdx(mk(today, 4)), 100);
   assert.equal(m.dayIdx(mk(today, 0)), 0);
   assert.equal(m.dayIdx(mk(today, 2)), 50);
   assert.equal(m.dayIdx({ date: today, scores: {} }), null);
-  assert.equal(m.dayIdx({ date: today, scores: { q1: 0 } }), 100); // lo lắng 0 là tốt nhất
-  assert.equal(m.dayIdx({ date: today, scores: { q4: 0 } }), 0); // hứng thú 0 là tệ nhất
+  assert.equal(m.dayIdx({ date: today, scores: { q1: 4 } }), 100); // lo lắng: 4 là không lo lắng
+  assert.equal(m.dayIdx({ date: today, scores: { q1: 0 } }), 0);
+  // nhóm sở thích chỉ tính là một mặt: 6 sở thích = 0, lo lắng = 4 thì chỉ số 50, không bị kéo xuống
+  const hs = Object.fromEntries(scaleQs.filter((q) => q.g === "hungthu").map((q) => [q.k, 0]));
+  assert.equal(scaleQs.filter((q) => q.g === "hungthu").length, 6);
+  assert.equal(m.dayIdx({ date: today, scores: { ...hs, q1: 4 } }), 50);
+  assert.equal(m.metricOf({ scores: { q4nhac: 4, q4phim: 2 } }, "g:hungthu"), 75);
+  assert.equal(m.metricOf({ scores: { q4nhac: 4 } }, "q4nhac"), 100);
+  assert.equal(m.metricOf({ scores: {} }, "q1"), null);
+  assert.ok(m.metricOptions().some((o) => o[0] === "g:hungthu") && m.metricOptions().some((o) => o[0] === "q6them"));
 
   let w = m.weekly([...days(0, 3, 3), ...days(-7, 3, 1)], today);
   assert.ok(w.ok && w.status === "up" && Math.round(w.delta) === 50);
-  assert.ok(w.items.every((x) => x.status === "up"));
+  assert.ok(w.items.every((x) => x.status === "up") && w.items.every((x) => x.a.label));
   w = m.weekly([...days(0, 3, 1), ...days(-7, 3, 3)], today);
   assert.equal(w.status, "down");
   w = m.weekly([...days(0, 3, 2), ...days(-7, 3, 2)], today);
   assert.equal(w.status, "same");
-  w = m.weekly([...days(0, 2, 3), ...days(-7, 3, 1)], today); // tuần này chỉ có 2 ngày
+  w = m.weekly([...days(0, 2, 3), ...days(-7, 3, 1)], today);
   assert.ok(!w.ok && w.status === "na");
 
   assert.equal(m.lowStretch(days(0, 7, 1), today), true);
   assert.equal(m.lowStretch(days(0, 6, 1), today), false);
   assert.equal(m.lowStretch(days(0, 7, 3), today), false);
 
-  const tc = m.triggerCounts([mk(today, 2, "work"), mk(m.add(today, -1), 2, "work"), mk(m.add(today, -2), 2, "love"), mk(m.add(today, -3), 2, "none")], today);
-  assert.deepEqual(tc, [["work", 2], ["love", 1]]);
+  const tc = m.triggerCounts([mk(today, 2, ["work", "love"]), mk(m.add(today, -1), 2, ["work"]), { ...mk(m.add(today, -2), 2), trigger: "love" }, mk(m.add(today, -3), 2, ["none"])], today);
+  assert.deepEqual(tc, [["work", 2], ["love", 2]]);
+  assert.deepEqual(m.trigOf({ trigger: "work" }), ["work"]);
+
+  // lời động viên
+  let c = m.cheer([mk(today, 3)], today);
+  assert.equal(c.status, "first");
+  c = m.cheer([mk(m.add(today, -1), 1), mk(today, 3)], today);
+  assert.equal(c.status, "up");
+  assert.equal(c.gap, 1);
+  assert.ok(m.cheerText(c).join(" ").includes("Tốt hơn lần check-in hôm qua khoảng 50 điểm"));
+  assert.ok(c.best);
+  c = m.cheer([mk(m.add(today, -3), 3), mk(today, 1)], today);
+  assert.equal(c.status, "down");
+  assert.ok(m.cheerText(c).join(" ").includes("3 ngày trước"));
+  c = m.cheer([mk(m.add(today, -1), 2), mk(today, 2)], today);
+  assert.equal(c.status, "same");
+  assert.equal(m.cheer([mk(today, 2)], m.add(today, -1)), null);
+  c = m.cheer([{ date: today, scores: { q1: 4 }, safety: "plan" }], today);
+  assert.ok(c.flagged && m.cheerText(c).length === 1);
+  // câu hỏi tuỳ chỉnh: thêm câu vào nhóm sở thích
+  m.q = [...m.QUESTIONS, { k: "q4khac", s: "Vẽ", g: "hungthu", gl: "Hứng thú", t: "Vẽ", d: "", o: ["a", "b", "c", "d", "e"] }];
+  assert.equal(m.aspects().find((a) => a.key === "g:hungthu").items.length, 7);
 }
 
 (async () => {
   await legacy();
   await secure();
-  ui();
+  uiTests(ui());
   console.log("test.js: OK");
 })().catch((e) => { console.error(e); process.exit(1); });

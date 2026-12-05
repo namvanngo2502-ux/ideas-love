@@ -97,6 +97,21 @@ input[type=radio],input[type=checkbox]{width:auto;padding:0;border:0;margin:3px 
 textarea{resize:vertical}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs.t4 .tab{padding-left:.3rem;padding-right:.3rem;font-size:.85rem}
+.bdg{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;padding:0 .3em;border-radius:999px;background:var(--berry);color:#fff;font-size:.72rem;font-weight:800}
+.banner{display:flex;gap:10px;align-items:center;background:var(--lav-bg);border-radius:16px;padding:10px 12px}
+.banner p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.banner .ic{flex:none;width:20px;height:20px;color:var(--berry)}
+.cheer{text-align:center;align-items:center}
+.cheer .big{width:44px;height:44px;color:var(--berry);fill:currentColor}
+.grp{margin:14px 0 0;color:var(--lav)}
+.nd summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.nd textarea{margin-top:6px}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.bub{padding:10px 12px;border-radius:14px;background:var(--surface2)}
+.bub.me{background:var(--lav-bg)}
+.bub p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .q{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
 .q legend{display:flex;gap:8px;align-items:center;padding:0;margin-bottom:6px;font:600 1.05rem var(--f-display)}
 .qn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--lav-bg);color:var(--lav);display:grid;place-items:center;font:600 .85rem var(--f-display)}
@@ -134,6 +149,10 @@ svg.chart{width:100%;height:auto;display:block}
 .elist li{padding-bottom:10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
 .note{font-size:.92rem;overflow-wrap:anywhere}
 summary{cursor:pointer;font-weight:700}
+.alist{margin:6px 0 0;padding-left:1.1rem;display:flex;flex-direction:column;gap:2px;font-size:.92rem}
+details.ed{background:var(--surface2);border-radius:14px;padding:10px 12px}
+details.ed .f{margin-top:10px}
+.ed .row .btn{flex:none}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="hrt" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
@@ -172,25 +191,55 @@ function build(f){
   ];
 }
 
-const QUESTIONS=[
-{k:"q1",s:"Lo lắng",bad:1,t:"Mức độ lo lắng hôm nay",d:"Đánh giá cảm giác bất an, hồi hộp, căng thẳng hoặc sợ có điều gì không ổn. Lo lắng có xuất hiện thường xuyên không? Có ảnh hưởng đến sinh hoạt không?",o:["Không lo lắng","Nhẹ, thoáng qua","Vừa phải, xuất hiện nhiều lần","Nặng, khó kiểm soát","Rất nặng, ảnh hưởng gần như cả ngày"]},
-{k:"q2",s:"Nghĩ lặp lại",bad:1,t:"Mức độ suy nghĩ lặp đi lặp lại (overthinking)",d:"Bạn có bị mắc kẹt trong một suy nghĩ, liên tục phân tích một sự việc, tìm lời giải thích hoặc khó chuyển sự chú ý sang việc khác không?",o:["Không có","Thỉnh thoảng, dễ dừng","Xuất hiện nhiều lần nhưng vẫn thoát ra được","Khó dừng, mất nhiều thời gian","Gần như bị cuốn vào cả ngày"]},
-{k:"q3",s:"Tập trung",bad:1,t:"Khả năng tập trung",d:"Khi đọc email, xem nội dung, nghe người khác nói hoặc làm việc, bạn có hiểu và ghi nhớ được không? Có phải đọc lại nhiều lần vì đầu óc bị cuốn vào suy nghĩ khác không?",o:["Rất tốt","Khá tốt","Bình thường","Khó tập trung","Rất khó tiếp nhận thông tin"]},
-{k:"q4",s:"Hứng thú",t:"Mức độ hứng thú với sở thích cũ",d:"Hôm nay bạn có muốn nghe nhạc, xem phim, mua sắm, đi dạo, du lịch hoặc gọi điện cho gia đình không? Khi thực hiện, bạn có cảm thấy vui hay chỉ làm cho xong?",o:["Hoàn toàn không hứng thú","Rất ít","Có một chút","Khá hứng thú","Gần như trở lại bình thường"]},
-{k:"q5",s:"Năng lượng",t:"Năng lượng và cảm xúc chung",d:"Đánh giá cảm giác trong ngày: bạn có thấy mệt mỏi, trống rỗng, buồn bã, dễ cáu gắt hay có những khoảng thời gian thoải mái, nhẹ nhõm và vui vẻ?",o:["Kiệt sức, rất tệ","Mệt mỏi, nặng nề","Bình thường","Khá ổn","Tốt, thoải mái"]},
-{k:"q6",s:"Giấc ngủ",t:"Giấc ngủ và thể trạng",d:"Bạn có dễ đi vào giấc ngủ, ngủ đủ và thức dậy tỉnh táo không? Có bị thức giấc, ngủ không sâu, mệt mỏi hoặc thay đổi ăn uống không?",o:["Rất tệ","Khá tệ","Bình thường","Khá tốt","Tốt"]},
-{k:"q7",s:"Cơ thể",bad:1,t:"Biểu hiện cơ thể khi lo lắng",d:"Hôm nay bạn có gặp tình trạng tim đập nhanh, run tay, căng cổ, đau đầu, khó thở hoặc căng cứng cơ thể không? Mức độ và thời gian kéo dài thế nào?",o:["Không có","Nhẹ, thoáng qua","Vừa phải","Nặng, ảnh hưởng sinh hoạt","Rất nặng hoặc kéo dài"]},
-{k:"trigger",s:"Yếu tố kích hoạt",t:"Yếu tố kích hoạt cảm xúc tiêu cực",d:"Có sự việc, nội dung hoặc tình huống nào khiến bạn bắt đầu lo lắng hay suy nghĩ nhiều hơn không? Ví dụ: video, email, tin nhắn, công việc, mâu thuẫn, nhớ nhà hoặc một ký ức nào đó.",c:[["none","Không có"],["work","Công việc"],["media","Video, email, tin nhắn hoặc nội dung đọc được"],["love","Mâu thuẫn hoặc chuyện tình cảm"],["family","Gia đình, nhớ nhà hoặc môi trường sống"],["other","Khác / nhiều yếu tố"]]},
-{k:"q9",s:"Được lắng nghe",t:"Cảm giác được lắng nghe và hỗ trợ",d:"Hôm nay khi chia sẻ, bạn có cảm thấy người khác thực sự hiểu, tôn trọng cảm xúc và không phán xét bạn không? Có điều gì trong cách người ấy phản hồi khiến bạn dễ chịu hơn hoặc áp lực hơn?",o:["Hoàn toàn không","Rất ít","Một phần","Khá tốt","Rất tốt"]},
+// Mọi thang điểm xếp từ tiêu cực (mức 0) đến tích cực (mức 4), nên điểm càng cao càng tốt ở mọi câu.
+const hob=(k,s,verb,ask)=>({k,s,g:"hungthu",gl:"Hứng thú",t:s,d:`Hôm nay bạn có muốn ${verb} không? ${ask}`,o:[`Hoàn toàn không muốn ${verb}`,`Chỉ hơi muốn ${verb}, rất ít hứng thú`,`Có ${verb} nhưng chỉ làm cho xong, không thấy vui`,`Muốn ${verb} và thấy khá vui`,`Muốn ${verb} và thấy vui, gần như trở lại bình thường`]});
+const DEFAULT_QUESTIONS=[
+{k:"q1",s:"Lo lắng",t:"Mức độ lo lắng hôm nay",d:"Đánh giá cảm giác bất an, hồi hộp, căng thẳng hoặc sợ có điều gì không ổn. Lo lắng có xuất hiện thường xuyên không? Có ảnh hưởng đến sinh hoạt không?",o:["Rất nặng, ảnh hưởng gần như cả ngày","Nặng, khó kiểm soát","Vừa phải, xuất hiện nhiều lần","Nhẹ, thoáng qua","Không lo lắng"]},
+{k:"q2",s:"Nghĩ lặp lại",t:"Mức độ suy nghĩ lặp đi lặp lại (overthinking)",d:"Bạn có bị mắc kẹt trong một suy nghĩ, liên tục phân tích một sự việc, tìm lời giải thích hoặc khó chuyển sự chú ý sang việc khác không?",o:["Gần như bị cuốn vào cả ngày","Khó dừng, mất nhiều thời gian","Xuất hiện nhiều lần nhưng vẫn thoát ra được","Thỉnh thoảng, dễ dừng","Không có"]},
+{k:"q3",s:"Tập trung",t:"Khả năng tập trung",d:"Khi đọc email, xem nội dung, nghe người khác nói hoặc làm việc, bạn có hiểu và ghi nhớ được không? Có phải đọc lại nhiều lần vì đầu óc bị cuốn vào suy nghĩ khác không?",o:["Rất khó tiếp nhận thông tin","Khó tập trung","Bình thường","Khá tốt","Rất tốt"]},
+hob("q4nhac","Nghe nhạc","nghe nhạc","Khi nghe, bạn thấy vui hay chỉ làm cho xong?"),
+hob("q4phim","Xem phim","xem phim","Khi xem, bạn thấy vui hay chỉ làm cho xong?"),
+hob("q4muasam","Mua sắm","đi mua sắm","Khi mua sắm, bạn thấy vui hay chỉ làm cho xong?"),
+hob("q4dibo","Đi dạo","đi dạo","Khi đi dạo, bạn thấy vui hay chỉ làm cho xong?"),
+hob("q4dulich","Du lịch","đi du lịch","Bạn có thấy háo hức khi nghĩ đến chuyến đi, hay thấy mệt và ngại?"),
+hob("q4giadinh","Gọi cho gia đình","gọi điện cho gia đình","Khi nói chuyện, bạn thấy vui hay chỉ làm cho xong?"),
+{k:"q4tuonglai",s:"Dự định tương lai",t:"Hứng thú với dự định sắp tới",d:"Bạn nghĩ gì về những dự định cuối tuần này hoặc trong tháng này (đi chơi, gặp người thân, việc muốn làm)? Bạn có thấy mong chờ không?",o:["Không nghĩ đến, thấy chẳng có gì đáng mong chờ","Nghĩ đến thì thấy nặng nề hoặc ngại","Có dự định nhưng chưa thấy hứng thú","Khá mong chờ một vài dự định","Rất mong chờ và đã bắt đầu chuẩn bị"]},
+{k:"q5",s:"Năng lượng",t:"Năng lượng và cảm xúc chung",d:"Đánh giá cảm giác trong ngày: bạn có thấy mệt mỏi, trống rỗng, buồn bã, dễ cáu gắt hay có những khoảng thời gian thoải mái, nhẹ nhõm và vui vẻ?",o:["Kiệt sức, trống rỗng, rất tệ","Mệt mỏi, nặng nề","Vẫn còn nặng nề nhưng tâm trạng có chút tươi sáng","Khá ổn, có những lúc thoải mái","Tốt, nhẹ nhõm và vui vẻ"]},
+{k:"q6",s:"Giấc ngủ",t:"Giấc ngủ",d:"Bạn có dễ đi vào giấc ngủ, ngủ đủ và thức dậy tỉnh táo không? Có bị thức giấc hoặc ngủ không sâu không?",o:["Rất tệ, gần như không ngủ được","Khá tệ, khó vào giấc hoặc hay thức giấc","Ngủ được nhưng chưa sâu, dậy còn mệt","Khá tốt","Tốt, ngủ đủ và dậy tỉnh táo"]},
+{k:"q6an",s:"Ăn uống",g:"anuong",gl:"Ăn uống",t:"Ăn uống",d:"Hôm nay bạn ăn uống có đều và đủ bữa không? Có bỏ bữa, ăn qua loa hoặc phải ép bản thân ăn không?",o:["Bỏ bữa hoặc ăn rất ít","Ăn qua loa, phải cố ép bản thân","Ăn đủ nhưng không thấy ngon","Ăn khá đều, thấy tạm ngon","Ăn đều, đủ bữa và thấy ngon miệng"]},
+{k:"q6them",s:"Thèm ăn",g:"anuong",gl:"Ăn uống",t:"Tình trạng thèm ăn",d:"Hôm nay bạn có cảm giác đói, thèm ăn hay muốn ăn một món nào đó không? Hay hoàn toàn không muốn ăn gì?",o:["Hoàn toàn không thấy đói hay muốn ăn gì","Rất ít cảm giác thèm ăn","Thèm ăn thất thường, lúc muốn lúc không","Khá thèm ăn, thấy đói đúng giờ","Thèm ăn bình thường, thích thú với bữa ăn"]},
+{k:"q7",s:"Cơ thể",t:"Biểu hiện cơ thể khi lo lắng",d:"Hôm nay bạn có gặp tình trạng tim đập nhanh, run tay, căng cổ, đau đầu, khó thở hoặc căng cứng cơ thể không? Mức độ và thời gian kéo dài thế nào?",o:["Rất nặng hoặc kéo dài","Nặng, ảnh hưởng sinh hoạt","Xuất hiện triệu chứng nhưng không ảnh hưởng đáng kể tới sinh hoạt","Nhẹ, thoáng qua","Không có"]},
+{k:"trigger",s:"Yếu tố kích hoạt",t:"Yếu tố kích hoạt cảm xúc tiêu cực (chọn được nhiều)",d:"Có sự việc, nội dung hoặc tình huống nào khiến bạn bắt đầu lo lắng hay suy nghĩ nhiều hơn không? Ví dụ: video, email, tin nhắn, công việc, mâu thuẫn, nhớ nhà hoặc một ký ức nào đó.",c:[["none","Không có"],["work","Công việc"],["media","Video, email, tin nhắn hoặc nội dung đọc được"],["love","Mâu thuẫn hoặc chuyện tình cảm"],["family","Gia đình, nhớ nhà hoặc môi trường sống"],["other","Khác / nhiều yếu tố"]]},
+{k:"q9",s:"Được lắng nghe",t:"Cảm giác được lắng nghe và hỗ trợ",d:"Hôm nay khi chia sẻ, bạn có cảm thấy người ấy thực sự hiểu, tôn trọng cảm xúc và không phán xét bạn không? Có điều gì trong cách người ấy phản hồi khiến bạn dễ chịu hơn hoặc áp lực hơn?",o:["Hoàn toàn không","Rất ít","Một phần","Khá tốt","Rất tốt"]},
 {k:"safety",s:"An toàn",t:"Cảm giác tuyệt vọng và an toàn với bản thân",d:"Hôm nay bạn có cảm thấy tuyệt vọng, không muốn tiếp tục cuộc sống hoặc nghĩ đến việc làm đau bản thân không? Đây là câu hỏi về an toàn, không phải để đánh giá hay phán xét bạn.",c:[["none","Không có những suy nghĩ này"],["fleeting","Có suy nghĩ thoáng qua"],["repeated","Có suy nghĩ lặp lại"],["plan","Có ý định hoặc kế hoạch"],["skip","Không muốn trả lời"]]}
 ];
-const TRIGL=Object.fromEntries(QUESTIONS.find(q=>q.k==="trigger").c);
-const SAFEL=Object.fromEntries(QUESTIONS.find(q=>q.k==="safety").c);
-// Câu 1, 2, 3, 7: điểm càng cao càng tệ. Câu 4, 5, 6, 9: càng cao càng tốt. Câu 8 và 10 không tính điểm.
-const good=(q,v)=>q.bad?4-v:v;
+let QUESTIONS=DEFAULT_QUESTIONS; // thay bằng bộ câu hỏi đã chỉnh sửa khi server trả về cfg.items
+const FLAGGED=["fleeting","repeated","plan"];
+const trigL=()=>Object.fromEntries((QUESTIONS.find(q=>q.k==="trigger")||{c:[]}).c);
+const safeL=()=>Object.fromEntries((QUESTIONS.find(q=>q.k==="safety")||{c:[]}).c);
+const trigOf=e=>Array.isArray(e.triggers)?e.triggers:e.trigger?[e.trigger]:[];
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-const dayIdx=e=>{const m=mean(QUESTIONS.filter(q=>q.o&&Number.isInteger(e.scores[q.k])).map(q=>good(q,e.scores[q.k])));return m===null?null:100*m/4};
-const avgGood=(es,q)=>mean(es.map(e=>e.scores[q.k]).filter(Number.isInteger).map(v=>good(q,v)));
+// Một "mặt" là một câu, hoặc nhiều câu cùng nhóm g (các sở thích, ăn uống) để không lấn át chỉ số tổng.
+function aspects(){
+  const out=[],at={};
+  QUESTIONS.filter(q=>q.o).forEach(q=>{
+    if(q.g){if(!(q.g in at)){at[q.g]=out.length;out.push({key:"g:"+q.g,label:q.gl||q.s,items:[]})}out[at[q.g]].items.push(q)}
+    else out.push({key:q.k,label:q.s,items:[q]});
+  });
+  return out;
+}
+const aspVal=(e,a)=>mean(a.items.map(q=>e.scores[q.k]).filter(Number.isInteger)); // 0 (tệ nhất) đến 4 (tốt nhất)
+const aspAvg=(es,a)=>mean(es.map(e=>aspVal(e,a)).filter(v=>v!==null));
+const dayIdx=e=>{const m=mean(aspects().map(a=>aspVal(e,a)).filter(v=>v!==null));return m===null?null:100*m/4};
+// Giá trị để vẽ biểu đồ: "all" là chỉ số ngày; khoá một mặt hoặc mã một câu là mức 0-100 của riêng nó.
+const metricOf=(e,m)=>{
+  if(m==="all")return dayIdx(e);
+  const a=aspects().find(x=>x.key===m);
+  if(a){const v=aspVal(e,a);return v===null?null:v*25}
+  const q=QUESTIONS.find(x=>x.k===m&&x.o);
+  return q&&Number.isInteger(e.scores[m])?e.scores[m]*25:null;
+};
+const metricOptions=()=>[["all","Chỉ số ổn định (tổng hợp)"]].concat(...aspects().map(a=>a.items.length>1?[[a.key,a.label+" (gộp)"]].concat(a.items.map(q=>[q.k,"– "+q.s])):[[a.key,a.label]]));
 const within=(es,from,to)=>es.filter(e=>e.date>=from&&e.date<=to);
 // 7 ngày gần nhất so với 7 ngày trước đó; chỉ so sánh khi mỗi tuần có ít nhất 3 ngày.
 function weekly(es,today){
@@ -200,10 +249,10 @@ function weekly(es,today){
   const st=(d,t)=>d===null?"na":d>=t?"up":d<=-t?"down":"same";
   const d=ok?ci-pi:null;
   return{cur:{n:cur.length,idx:ci},prev:{n:prev.length,idx:pi},ok,delta:d,status:st(d,7),
-    items:QUESTIONS.filter(q=>q.o).map(q=>{const c=avgGood(cur,q),p=avgGood(prev,q),dd=ok&&c!==null&&p!==null?c-p:null;return{q,cur:c,prev:p,delta:dd,status:st(dd,0.3)}})};
+    items:aspects().map(a=>{const c=aspAvg(cur,a),p=aspAvg(prev,a),dd=ok&&c!==null&&p!==null?c-p:null;return{a,cur:c,prev:p,delta:dd,status:st(dd,0.3)}})};
 }
 function triggerCounts(es,today){
-  const n={};within(es,add(today,-13),today).forEach(e=>{if(e.trigger&&e.trigger!=="none")n[e.trigger]=(n[e.trigger]||0)+1});
+  const n={};within(es,add(today,-13),today).forEach(e=>trigOf(e).forEach(t=>{if(t!=="none")n[t]=(n[t]||0)+1}));
   return Object.entries(n).sort((a,b)=>b[1]-a[1]);
 }
 // Chỉ số dưới 50 trong phần lớn 2 tuần gần đây (ít nhất 7 ngày có dữ liệu).
@@ -211,11 +260,35 @@ function lowStretch(es,today){
   const v=within(es,add(today,-13),today).map(dayIdx).filter(x=>x!==null);
   return v.length>=7&&mean(v)<50;
 }
+// So check-in của ngày `date` với check-in có điểm gần nhất trước đó để viết lời động viên.
+function cheer(es,date){
+  const e=es.find(x=>x.date===date);if(!e)return null;
+  const idx=dayIdx(e);
+  const prev=es.filter(x=>x.date<date&&dayIdx(x)!==null).sort((a,b)=>a.date<b.date?1:-1)[0]||null;
+  const pidx=prev?dayIdx(prev):null,delta=idx!==null&&pidx!==null?idx-pidx:null;
+  let best=null;
+  if(prev)aspects().forEach(a=>{const c=aspVal(e,a),p=aspVal(prev,a);if(c!==null&&p!==null&&c-p>=0.5&&(!best||c-p>best.d))best={label:a.label,d:c-p}});
+  return{idx,pidx,delta,best,flagged:FLAGGED.includes(e.safety),
+    gap:prev?Math.round((parse(date)-parse(prev.date))/864e5):null,
+    status:delta===null?"first":delta>=5?"up":delta<=-5?"down":"same",
+    level:idx===null?"na":idx>=75?"high":idx>=50?"mid":"low"};
+}
+function cheerText(c){
+  if(c.flagged)return["Cảm ơn bạn đã nói thật. Hôm nay hãy ưu tiên ở bên một người bạn tin, đừng ở một mình với những suy nghĩ này."];
+  const L=[{high:"Hôm nay bạn đang ở trạng thái khá tốt. Hãy nhớ điều gì đã giúp bạn, để lặp lại vào những ngày sau.",mid:"Hôm nay có lúc ổn, có lúc chưa, và vậy là bình thường. Dừng lại để lắng nghe bản thân đã là một cách chăm sóc chính mình.",low:"Hôm nay khá nặng nề. Cảm ơn bạn đã nói thật về điều đó, bạn không phải gồng một mình. Một việc nhỏ như uống nước, đi dạo vài phút hay nhắn cho người ấy cũng có ích.",na:"Cảm ơn bạn đã check-in hôm nay."}[c.level]];
+  const when=c.gap===1?"hôm qua":c.gap+" ngày trước",d=c.delta===null?0:Math.round(Math.abs(c.delta));
+  if(c.status==="first")L.push("Đây là check-in có điểm đầu tiên. Sau vài ngày, bạn sẽ thấy được sự thay đổi.");
+  else if(c.status==="up")L.push(`Tốt hơn lần check-in ${when} khoảng ${d} điểm. Từng bước nhỏ cũng là tiến bộ.`);
+  else if(c.status==="down")L.push(`Thấp hơn lần check-in ${when} khoảng ${d} điểm. Những ngày chùng xuống là một phần của hành trình và không xoá đi những gì bạn đã làm được.`);
+  else L.push(`Gần như ngang với lần check-in ${when}. Giữ được nhịp cũng là điều đáng quý.`);
+  if(c.best&&c.status!=="down")L.push(`Mặt cải thiện rõ nhất: ${c.best.label}.`);
+  return L;
+}
 /*end*/
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false;
+let uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -226,7 +299,7 @@ const msg=(t,s)=>`<div class="card empty"><svg><use href="#hrt"/></svg><h2>${esc
 function head(){
   const total=ideas.filter(i=>i.solved).reduce((s,i)=>s+(i.stars||0),0);
   return`<div class="top"><div class="brand"><svg><use href="#hrt"/></svg><div><h1>Hẹn Hò Bí Mật</h1><p class="tag">Mỗi ngày một bất ngờ nhỏ cho hai người</p></div></div>
-  <div class="jar" title="Tổng số sao hai người đã gom"><svg class="ic"><use href="#str"/></svg>${total} sao</div>${authed?'<button class="btn ghost sm" data-act="logout">Thoát</button>':""}</div>`;
+  <div class="jar" title="Tổng số sao hai người đã gom"><svg class="ic"><use href="#str"/></svg>${total} sao</div>${authed?'<div class="row"><span class="tag">'+esc(names[uid]||("Người "+uid))+'</span><button class="btn ghost sm" data-act="logout">Thoát</button></div>':""}</div>`;
 }
 function weekNav(){
   return`<div class="nav"><button class="ib" data-act="prev" aria-label="Tuần trước">‹</button>
@@ -313,7 +386,9 @@ function makePanel(){
 function view(){
   let h=head();
   if(!authed)return h+loginCard();
-  h+=modeTabs();
+  h+=modeTabs()+bannerHtml();
+  if(mode==="msg")return h+(ready?msgView():msg("Đang mở…",""));
+  if(mode==="set")return h+(ready?settingsView():msg("Đang mở…",""));
   if(mode==="mood"){
     if(err)h+=`<p class="err" role="alert">${esc(err)}</p>`;
     return h+(ready?moodView():msg("Đang mở…",""));
@@ -328,7 +403,7 @@ function render(reset){
   const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:"",pos=fid?a.selectionStart:0;
   const v={};
   if(!reset)app.querySelectorAll("input[id],select[id],textarea[id]").forEach(e=>v[e.id]=e.value);
-  app.innerHTML=view();
+  app.innerHTML=view();nameText();
   for(const k in v){const e=$(k);if(e)e.value=v[k]}
   if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
   if($("pv"))preview();
@@ -340,15 +415,34 @@ function preview(){
   $("pv").innerHTML=norm(f.answer)?clueList(build(f),5,true):`<p class="hint">Nhập ý tưởng hẹn hò để xem 5 gợi ý.</p>`;
 }
 
-const modeTabs=()=>`<div class="tabs" role="tablist"><button class="tab" role="tab" data-act="mode" data-m="love" aria-selected="${mode==="love"}">Hẹn hò</button><button class="tab" role="tab" data-act="mode" data-m="mood" aria-selected="${mode==="mood"}">Tâm trạng</button></div>`;
-const blank=d=>({date:d,scores:{},notes:{},trigger:null,safety:null,shared:false,shareSafety:false});
+const unread=()=>msgs.filter(m=>m.to===uid&&!m.read);
+const pname=()=>names[uid==="A"?"B":"A"]||"người ấy";
+const who=u=>names[u]||("Người "+u);
+const modeTabs=()=>{const n=unread().length,t=(m,l)=>`<button class="tab" role="tab" data-act="mode" data-m="${m}" aria-selected="${mode===m}">${l}</button>`;
+  return`<div class="tabs t4" role="tablist">${t("love","Hẹn hò")}${t("mood","Tâm trạng")}${t("msg","Lời nhắn"+(n?` <span class="bdg">${n}</span>`:""))}${t("set","Cài đặt")}</div>`};
+function bannerHtml(){
+  const u=unread();if(!u.length||mode==="msg")return"";
+  const m=u[u.length-1];
+  return`<div class="banner" role="status"><svg class="ic"><use href="#hrt"/></svg><p><b>${esc(who(m.from))}</b> nhắn: <span class="msgtxt">${esc(m.text.length>80?m.text.slice(0,80)+"…":m.text)}</span></p><button class="btn alt sm" data-act="mode" data-m="msg">Xem</button></div>`;
+}
+const PRESETS=["Mình nhớ bạn nhiều lắm.","Hôm nay vất vả rồi, mình tự hào về bạn.","Mình luôn ở đây nếu bạn muốn kể.","Tối nay mình gọi cho bạn nhé?","Nhớ uống nước và nghỉ ngơi một chút nhé."];
+function msgView(){
+  const list=[...msgs].reverse();
+  return`<section class="card"><p class="eyebrow">Lời nhắn</p><h2>Nhắn cho người ấy</h2>
+  <p class="hint">Viết vài dòng động viên hoặc rủ nhau làm gì đó. Người ấy sẽ thấy khi mở web.</p>
+  ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
+  <div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip" data-act="mpre" data-i="${i}">${esc(p)}</button>`).join("")}</div>
+  <div><label for="mtext">Lời nhắn của bạn</label><textarea id="mtext" rows="3" maxlength="300" placeholder="Viết gì đó thật dịu dàng…"></textarea></div>
+  <div class="row"><button class="btn" data-act="msend">Gửi lời nhắn</button></div></section>
+  <section class="card"><h3>Hộp thư</h3>${list.length?`<ul class="mlist">${list.map(m=>`<li class="bub ${m.from===uid?"me":"them"}"><div class="row" style="justify-content:space-between"><b>${esc(who(m.from))}</b><small>${esc(new Date(m.createdAt).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}</small></div><p class="msgtxt">${esc(m.text)}</p>${m.from===uid&&m.read?'<small>Đã xem</small>':""}</li>`).join("")}</ul>`:'<p class="hint">Chưa có lời nhắn nào.</p>'}</section>`;
+}
+const blank=d=>({date:d,scores:{},notes:{},triggers:[],safety:null,shared:!!pref.autoShare,shareSafety:!!(pref.autoShare&&pref.autoSafety)});
 const ownEntries=()=>checkins.filter(c=>c.who===uid);
 function loadDraft(d){
   const e=ownEntries().find(x=>x.date===d);
-  draft=e?{date:d,scores:{...e.scores},notes:{...e.notes},trigger:e.trigger||null,safety:e.safety||null,shared:!!e.shared,shareSafety:!!e.shareSafety}:blank(d);
+  draft=e?{date:d,scores:{...e.scores},notes:{...e.notes},triggers:[...trigOf(e)],safety:e.safety||null,shared:!!e.shared,shareSafety:!!e.shareSafety}:blank(d);
 }
 const full=s=>{const x=parse(s);return pad(x.getDate())+"/"+pad(x.getMonth()+1)+"/"+x.getFullYear()};
-const FLAGGED=["fleeting","repeated","plan"];
 const LINES=`<li>Đường dây Ngày Mai: 096 306 1414 (miễn phí, thứ Tư đến Chủ nhật, 13:00–20:30).</li><li>HOPE: 0865 044 400.</li><li>Giờ làm việc có thể thay đổi, hãy kiểm tra lại trên trang của từng đơn vị.</li>`;
 
 function support(s){
@@ -363,25 +457,35 @@ function support(s){
 }
 
 function qHtml(q,i){
-  const ch=q.o?q.o.map((o,j)=>[String(j),`<b>${j}</b> ${esc(o)}`,draft.scores[q.k]===j]):q.c.map(([v,l])=>[v,esc(l),draft[q.k]===v]);
-  return`<fieldset class="q"><legend><span class="qn">${i+1}</span>${esc(q.t)}</legend><p class="hint">${esc(q.d)}</p>
-  <div class="opts">${ch.map(([v,l,on])=>`<label class="opt"><input type="radio" name="${q.k}" value="${v}"${on?" checked":""}><span>${l}</span></label>`).join("")}</div>
+  const multi=q.k==="trigger";
+  const ch=q.o?q.o.map((o,j)=>[String(j),`<b>${j}</b> ${esc(o)}`,draft.scores[q.k]===j]):q.c.map(([v,l])=>[v,esc(l),multi?draft.triggers.includes(v):draft[q.k]===v]);
+  const prev=QUESTIONS[i-1],grp=q.g&&(!prev||prev.g!==q.g)?`<h3 class="grp">${esc(q.gl||q.s)}</h3>`:"";
+  return`${grp}<fieldset class="q"><legend><span class="qn">${i+1}</span>${esc(q.t)}</legend><p class="hint">${esc(q.d)}</p>
+  <div class="opts">${ch.map(([v,l,on])=>`<label class="opt"><input type="${multi?"checkbox":"radio"}" name="${q.k}" value="${v}"${on?" checked":""}><span>${l}</span></label>`).join("")}</div>
   <div class="row"><button type="button" class="btn ghost sm" data-act="clr" data-k="${q.k}">Bỏ chọn</button></div>
   ${q.k==="safety"?`<div id="sp">${support(draft.safety)}</div>`:""}
-  <label class="sr" for="n-${q.k}">Mô tả thêm</label><textarea id="n-${q.k}" data-n="${q.k}" rows="2" maxlength="300" placeholder="Mô tả thêm (nếu muốn)">${esc(draft.notes[q.k]||"")}</textarea></fieldset>`;
+  <details class="nd"${draft.notes[q.k]?" open":""}><summary>Mô tả thêm</summary><label class="sr" for="n-${q.k}">Mô tả thêm</label><textarea id="n-${q.k}" data-n="${q.k}" rows="2" maxlength="300" placeholder="Mô tả thêm (nếu muốn)">${esc(draft.notes[q.k]||"")}</textarea></details></fieldset>`;
+}
+function cheerHtml(){
+  const c=cheer(ownEntries(),draft.date);if(!c)return"";
+  const chip=c.delta===null||c.flagged?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} so với lần trước</span>`;
+  return`<section class="card cheer" role="status"><svg class="big"><use href="#hrt"/></svg><h2>Cảm ơn bạn đã check-in</h2>
+  ${c.idx!==null&&!c.flagged?`<p class="row"><span class="chip2">Chỉ số hôm nay ${Math.round(c.idx)}/100</span>${chip}</p>`:""}
+  ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}
+  <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div></section>`;
 }
 
 function moodForm(){
   if(!draft)loadDraft(today);
   const d=draft,exists=ownEntries().some(e=>e.date===d.date);
-  return`<section class="card"><p class="eyebrow">Phiếu tự đánh giá</p><h2>Check-in tâm trạng</h2>
+  return`${showCheer?cheerHtml():""}<section class="card"><p class="eyebrow">Phiếu tự đánh giá</p><h2>Check-in tâm trạng</h2>
   <p class="hint">Mặc định chỉ mình bạn xem được. Bạn tự chọn có chia sẻ với người ấy hay không. Không bắt buộc trả lời đủ, bạn có thể bỏ qua câu nào cũng được. Mỗi ngày điền một lần, tốt nhất vào buổi tối.</p>
   ${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
   <div><label for="md">Ngày đánh giá</label><input id="md" type="date" max="${today}" value="${d.date}"></div>
   ${QUESTIONS.map(qHtml).join("")}
   <div class="share"><label class="chk"><input type="checkbox" id="sh"${d.shared?" checked":""}><span>Chia sẻ check-in này với người ấy</span></label>
-  <label class="chk sub"><input type="checkbox" id="shs"${d.shareSafety?" checked":""}${d.shared?"":" disabled"}><span>Gồm cả câu 10 và ghi chú câu 10</span></label>
-  <p class="hint">Người ấy sẽ thấy điểm các câu, yếu tố kích hoạt và ghi chú. Câu 10 chỉ hiện khi bạn tick ô thứ hai. Muốn thu hồi thì bỏ tick rồi bấm cập nhật.</p></div>
+  <label class="chk sub"><input type="checkbox" id="shs"${d.shareSafety?" checked":""}${d.shared?"":" disabled"}><span>Gồm cả câu an toàn và ghi chú của câu đó</span></label>
+  <p class="hint">Người ấy sẽ thấy điểm các câu, yếu tố kích hoạt và ghi chú. Câu an toàn chỉ hiện khi bạn tick ô thứ hai. Muốn thu hồi thì bỏ tick rồi bấm cập nhật.</p></div>
   <div class="row"><button class="btn" data-act="csave">${exists?"Cập nhật check-in":"Lưu check-in"}</button><button class="btn alt" data-act="ccopy">Sao chép câu trả lời</button></div>
   ${exists?(cdel?`<div class="row"><span>Xoá check-in ngày này?</span><button class="btn alt sm" data-act="cdelyes">Xoá</button><button class="btn ghost sm" data-act="cdelno">Giữ lại</button></div>`:`<div class="row"><button class="btn ghost sm" data-act="cdel">Xoá check-in ngày này</button></div>`):""}
   <p class="hint">Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p></section>`;
@@ -391,14 +495,15 @@ function csave(){
   const d=draft,scores={},notes={};
   QUESTIONS.forEach(q=>{if(q.o&&Number.isInteger(d.scores[q.k]))scores[q.k]=d.scores[q.k]});
   for(const k in d.notes)if(d.notes[k].trim())notes[k]=d.notes[k].trim();
-  if(!Object.keys(scores).length&&!d.trigger&&!d.safety&&!Object.keys(notes).length){err="Hãy trả lời ít nhất một câu.";render();return}
-  act({action:"checkin",date:d.date,scores,trigger:d.trigger,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";render()}});
+  if(!Object.keys(scores).length&&!d.triggers.length&&!d.safety&&!Object.keys(notes).length){err="Hãy trả lời ít nhất một câu.";render();return}
+  act({action:"checkin",date:d.date,scores,triggers:d.triggers,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";showCheer=true;render(true);window.scrollTo(0,0)}});
 }
 function copyText(){
   const d=draft,L=["Checklist theo dõi tâm lý hằng ngày","Ngày đánh giá: "+full(d.date),""];
   QUESTIONS.forEach((q,i)=>{
     let a="(bỏ qua)";
     if(q.o){const v=d.scores[q.k];if(Number.isInteger(v))a=v+" – "+q.o[v]}
+    else if(q.k==="trigger"){if(d.triggers.length)a=d.triggers.map(v=>trigL()[v]||v).join("; ")}
     else{const c=q.c.find(x=>x[0]===d[q.k]);if(c)a=c[1]}
     L.push(`${i+1}. ${q.t}: ${a}`);
     if(d.notes[q.k])L.push("   Mô tả thêm: "+d.notes[q.k]);
@@ -413,41 +518,50 @@ function ccopy(){
 const CHIP={up:["↑ Tốt lên","up"],down:["↓ Kém đi","down"],same:["→ Ổn định","same"],na:["—","na"]};
 function chart(es){
   const from=add(today,-29),pts=[];
-  for(let i=0;i<30;i++){const d=add(from,i),e=es.find(x=>x.date===d),v=e?dayIdx(e):null;if(v!==null)pts.push({i,d,v})}
+  for(let i=0;i<30;i++){const d=add(from,i),e=es.find(x=>x.date===d),v=e?metricOf(e,metric):null;if(v!==null)pts.push({i,d,v})}
   if(pts.length<2)return`<p class="hint">Cần ít nhất 2 ngày check-in để vẽ biểu đồ.</p>`;
   const W=320,H=150,l=32,r=10,t=10,b=24,step=(W-l-r)/29,X=i=>l+i/29*(W-l-r),Y=v=>t+(1-v/100)*(H-t-b);
   const grid=[0,50,100].map(v=>`<line class="grid" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axt" x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`).join("");
   const line=pts.map(p=>X(p.i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ");
   const dots=pts.map((p,k)=>{const x=X(p.i).toFixed(1),y=Y(p.v).toFixed(1),v=Math.round(p.v);
     return`<circle class="pt${k===pts.length-1?" last":""}" cx="${x}" cy="${y}" r="${k===pts.length-1?5:3.5}"/><rect class="hit" x="${(X(p.i)-step/2).toFixed(1)}" y="${t}" width="${step.toFixed(1)}" height="${H-t-b}" tabindex="0" role="button" data-act="pt" data-d="${p.d}" data-v="${v}" aria-label="${esc(long(p.d))}: ${v} trên 100"><title>${esc(long(p.d))}: ${v}</title></rect>`}).join("");
-  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chỉ số ổn định 30 ngày gần nhất, từ ${Math.round(pts[0].v)} đến ${Math.round(pts[pts.length-1].v)}">${grid}<polyline class="ln" points="${line}"/>${dots}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
+  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(metricName())} 30 ngày gần nhất, từ ${Math.round(pts[0].v)} đến ${Math.round(pts[pts.length-1].v)}">${grid}<polyline class="ln" points="${line}"/>${dots}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
   <p class="hint" id="ptinfo" aria-live="polite">Chạm vào một điểm để xem chỉ số từng ngày.</p>`;
 }
 function trendHtml(es){
+  if(!metricOptions().some(o=>o[0]===metric))metric="all";
   const w=weekly(es,today),[ct,cc]=CHIP[w.status],dr=w.ok?Math.round(w.delta):0;
   const sum=w.ok
     ?`<div class="row" style="justify-content:space-between"><p>7 ngày gần nhất <b>${Math.round(w.cur.idx)}</b> (${w.cur.n} ngày) · 7 ngày trước <b>${Math.round(w.prev.idx)}</b> (${w.prev.n} ngày)</p><span class="chip2 ${cc}">${ct} ${dr>0?"+":""}${dr}</span></div>`
     :`<p class="hint">Cần ít nhất 3 ngày check-in mỗi tuần để so sánh. 7 ngày gần nhất có ${w.cur.n} ngày, 7 ngày trước đó có ${w.prev.n} ngày.</p>`;
-  const rows=[...es].filter(e=>dayIdx(e)!==null).slice(-14).reverse().map(e=>`<tr><td>${esc(long(e.date))}</td><td>${Math.round(dayIdx(e))}</td></tr>`).join("");
+  const rows=[...es].filter(e=>metricOf(e,metric)!==null).slice(-14).reverse().map(e=>`<tr><td>${esc(long(e.date))}</td><td>${Math.round(metricOf(e,metric))}</td></tr>`).join("");
   const items=w.items.map(x=>{const [t,c]=CHIP[x.status],pct=x.cur===null?0:Math.round(x.cur/4*100);
-    return`<div class="trow"><span class="tl">${esc(x.q.s)}</span><span class="bar" role="img" aria-label="${x.cur===null?"Chưa có dữ liệu":"Mức tốt "+x.cur.toFixed(1)+" trên 4"}"><i style="width:${pct}%"></i></span><span class="chip2 ${c}">${t}</span></div>`}).join("");
+    return`<div class="trow"><span class="tl">${esc(x.a.label)}</span><span class="bar" role="img" aria-label="${x.cur===null?"Chưa có dữ liệu":"Mức tốt "+x.cur.toFixed(1)+" trên 4"}"><i style="width:${pct}%"></i></span><span class="chip2 ${c}">${t}</span></div>`}).join("");
   const tc=triggerCounts(es,today);
   return`${sum}
-  <h3>Chỉ số ổn định 30 ngày</h3>${chart(es)}
-  <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th><th>Chỉ số</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+  <div><label for="cm">Xem biểu đồ theo</label><select id="cm">${metricOptions().map(([k,l])=>`<option value="${esc(k)}"${metric===k?" selected":""}>${esc(l)}</option>`).join("")}</select></div>
+  <h3>${esc(metricName())} 30 ngày</h3>${chart(es)}
+  <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th><th>${esc(metricName())}</th></tr></thead><tbody>${rows}</tbody></table></div></details>
   <h3>Từng mặt trong 7 ngày gần nhất</h3><div class="items">${items}</div>
-  <p class="hint">Thanh càng dài càng tốt. Với lo lắng, suy nghĩ lặp lại, khó tập trung và biểu hiện cơ thể, điểm thấp được tính là tốt. Nhãn so với 7 ngày trước đó.</p>
-  ${tc.length?`<h3>Yếu tố kích hoạt trong 14 ngày</h3><div class="chips">${tc.map(([k,n])=>`<span class="chip2">${esc(TRIGL[k])} · ${n} ngày</span>`).join("")}</div>`:""}
+  <p class="hint">Thanh càng dài càng tốt. Mọi câu đều xếp từ tiêu cực (mức 0) đến tích cực (mức 4). Nhãn so với 7 ngày trước đó.</p>
+  ${tc.length?`<h3>Yếu tố kích hoạt trong 14 ngày</h3><div class="chips">${tc.map(([k,n])=>`<span class="chip2">${esc(trigL()[k]||k)} · ${n} ngày</span>`).join("")}</div>`:""}
   ${lowStretch(es,today)?`<div class="sup"><p>Trong hai tuần gần đây chỉ số phần lớn dưới 50. Đây chưa phải chẩn đoán, nhưng nên cân nhắc gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần để được đánh giá, nhất là khi mất hứng thú, khó tập trung hay triệu chứng cơ thể kéo dài nhiều tuần.</p></div>`:""}
-  <p class="hint">Chỉ số ổn định từ 0 đến 100, càng cao càng ổn. Nó gộp câu 1–7 và 9, còn câu 8 và 10 không tính điểm. Hãy xem xu hướng theo tuần, đừng kết luận từ một ngày. Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p>`;
+  <p class="hint">Biểu đồ từ 0 đến 100, càng cao càng tốt. Chỉ số ổn định là trung bình các mặt bạn đã trả lời; các sở thích gộp thành một mặt, ăn uống và thèm ăn gộp thành một mặt để không lấn át các mặt khác. Yếu tố kích hoạt và câu an toàn không tính điểm. Hãy xem xu hướng theo tuần, đừng kết luận từ một ngày. Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p>`;
 }
 const shortOf=k=>(QUESTIONS.find(q=>q.k===k)||{}).s||"";
+function answersHtml(e){
+  const rows=QUESTIONS.map(q=>{
+    if(q.o){const v=e.scores[q.k];return Number.isInteger(v)&&q.o[v]!==undefined?`<li><b>${esc(q.s)}:</b> ${v} – ${esc(q.o[v])}</li>`:""}
+    if(q.k==="trigger"){const t=trigOf(e);return t.length?`<li><b>${esc(q.s)}:</b> ${esc(t.map(v=>trigL()[v]||v).join("; "))}</li>`:""}
+    return e.safety?`<li><b>${esc(q.s)}:</b> ${esc(safeL()[e.safety]||"")}</li>`:"";
+  }).join("");
+  return rows?`<details><summary>Xem câu trả lời</summary><ul class="alist">${rows}</ul></details>`:"";
+}
 function entryRow(e){
   const v=dayIdx(e);
   return`<li><div class="row" style="justify-content:space-between"><b>${esc(long(e.date))}</b><span>${v===null?"—":Math.round(v)+" điểm"}</span></div>
-  ${e.trigger&&e.trigger!=="none"?`<p class="hint">Yếu tố kích hoạt: ${esc(TRIGL[e.trigger]||"")}</p>`:""}
-  ${Object.entries(e.notes||{}).map(([k,t])=>`<p class="note"><i>${esc(shortOf(k))}:</i> ${esc(t)}</p>`).join("")}
-  ${e.safety&&e.safety!=="none"?`<p class="hint">Câu 10: ${esc(SAFEL[e.safety]||"")}</p>`:""}</li>`;
+  ${answersHtml(e)}
+  ${Object.entries(e.notes||{}).map(([k,t])=>`<p class="note"><i>${esc(shortOf(k))}:</i> ${esc(t)}</p>`).join("")}</li>`;
 }
 function partnerView(){
   const es=checkins.filter(c=>c.who!==uid);
@@ -467,8 +581,104 @@ function moodView(){
   if(mtab==="today")return h+moodForm();
   if(mtab==="partner")return h+partnerView();
   const own=ownEntries();
-  return h+(own.length?`<section class="card"><p class="eyebrow">Theo dõi sự cải thiện</p><h2>Tiến triển của bạn</h2>${trendHtml(own)}</section>`:msg("Chưa có check-in nào","Hãy làm check-in đầu tiên ở tab Hôm nay. Sau vài ngày, biểu đồ và so sánh theo tuần sẽ hiện ở đây."));
+  return h+(own.length?`<section class="card"><p class="eyebrow">Theo dõi sự cải thiện</p><h2>Tiến triển của bạn</h2>${trendHtml(own)}<h3>Câu trả lời gần đây</h3><ul class="elist">${[...own].reverse().slice(0,14).map(entryRow).join("")}</ul></section>`:msg("Chưa có check-in nào","Hãy làm check-in đầu tiên ở tab Hôm nay. Sau vài ngày, biểu đồ và so sánh theo tuần sẽ hiện ở đây."));
 }
+
+const metricName=()=>((metricOptions().find(o=>o[0]===metric)||[])[1]||"Chỉ số ổn định").replace(/^– /,"").replace(/ \(gộp\)$/,"");
+// Thay "Người ấy" bằng tên người kia trong chữ hiển thị, trừ ghi chú và câu đoán do người dùng gõ.
+function nameText(){
+  const pn=names[uid==="A"?"B":"A"];
+  if(!pn)return;
+  const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);
+  for(let n;(n=w.nextNode());){
+    if(n.parentElement&&n.parentElement.closest("textarea,.note,.guesses,.msgtxt"))continue;
+    const t=n.nodeValue.replace(/Người ấy/g,pn).replace(/người ấy/g,pn);
+    if(t!==n.nodeValue)n.nodeValue=t;
+  }
+}
+
+function prefCard(){
+  return`<section class="card"><h2>Chia sẻ check-in của bạn</h2>
+  <p class="hint">Mặc định mỗi check-in chỉ mình bạn xem được. Nếu bạn muốn người ấy theo dõi liên tục, hãy bật chia sẻ tự động cho các check-in mới. Bạn vẫn đổi được từng ngày ngay trong phiếu.</p>
+  <label class="chk"><input type="checkbox" id="pa"${pref.autoShare?" checked":""}><span>Tự động chia sẻ check-in mới với người ấy</span></label>
+  <label class="chk sub"><input type="checkbox" id="pb"${pref.autoSafety?" checked":""}${pref.autoShare?"":" disabled"}><span>Gồm cả câu an toàn và ghi chú của câu đó</span></label></section>`;
+}
+function editItem(it,i){
+  const scale=!!it.o,last=edit.length-1;
+  const inp=(id,lab,val,d,max,tag)=>tag==="ta"
+    ?`<div><label for="${id}">${lab}</label><textarea id="${id}" data-e="${d}" rows="3" maxlength="${max}">${esc(val)}</textarea></div>`
+    :`<div><label for="${id}">${lab}</label><input id="${id}" data-e="${d}" maxlength="${max}" autocomplete="off" value="${esc(val)}"></div>`;
+  const levels=scale?it.o.map((o,j)=>inp(`e${i}o${j}`,"Mức "+j,o,`${i}:o:${j}`,80)).join(""):it.c.map(([v,l],j)=>inp(`e${i}c${j}`,"Lựa chọn "+(j+1),l,`${i}:c:${j}`,80)).join("");
+  const dir=scale?`<p class="hint">Xếp 5 mức từ tiêu cực (mức 0) đến tích cực (mức 4) để chỉ số tính đúng.${it.g?" Câu này thuộc nhóm “"+esc(it.gl||it.g)+"”.":""}</p>`:"";
+  const del=scale&&edit.filter(x=>x.o).length>1?(it._del
+    ?`<span>Xoá câu này?</span><button class="btn alt sm" data-act="qdelyes" data-i="${i}">Xoá</button><button class="btn ghost sm" data-act="qdelno" data-i="${i}">Giữ lại</button>`
+    :`<button class="btn ghost sm" data-act="qdel" data-i="${i}">Xoá câu hỏi</button>`):"";
+  return`<details class="ed" data-i="${i}"${it._open?" open":""}><summary>${i+1}. ${esc(it.t)}</summary><div class="f">
+  ${inp(`e${i}t`,"Tiêu đề câu hỏi",it.t,`${i}:t`,120)}${inp(`e${i}s`,"Tên ngắn (hiện trong biểu đồ)",it.s,`${i}:s`,24)}${inp(`e${i}d`,"Mô tả",it.d,`${i}:d`,600,"ta")}
+  ${dir}${levels}
+  <div class="row"><button class="btn alt sm" data-act="qup" data-i="${i}"${i===0?" disabled":""}>↑ Lên</button><button class="btn alt sm" data-act="qdown" data-i="${i}"${i===last?" disabled":""}>↓ Xuống</button>${del}</div></div></details>`;
+}
+function editorCard(){
+  if(!edit)edit=JSON.parse(JSON.stringify(QUESTIONS));
+  return`<section class="card"><h2>Câu hỏi check-in</h2>
+  <p class="hint">Sửa tiêu đề, mô tả và các mức trả lời cho phù hợp, thêm câu mới hoặc đổi thứ tự. Thay đổi áp dụng cho cả hai người. Mọi câu cần xếp từ tiêu cực đến tích cực. Đổi hoặc xoá câu hỏi sẽ ảnh hưởng cách tính chỉ số của các ngày đã lưu. Câu yếu tố kích hoạt và câu an toàn không xoá được.</p>
+  ${edit.map(editItem).join("")}
+  <div class="row"><button class="btn alt" data-act="qadd">Thêm câu hỏi</button><button class="btn" data-act="qsave">Lưu câu hỏi</button></div>
+  <div class="row">${resetAsk?`<span>Khôi phục toàn bộ câu hỏi mặc định?</span><button class="btn alt sm" data-act="qresetyes">Khôi phục</button><button class="btn ghost sm" data-act="qresetno">Giữ lại</button>`:`<button class="btn ghost sm" data-act="qreset">Khôi phục câu hỏi mặc định</button>`}</div></section>`;
+}
+function settingsView(){
+  const note=(err?`<p class="err" role="alert">${esc(err)}</p>`:"")+(mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:"");
+  const nm=`<section class="card"><p class="eyebrow">Cài đặt</p><h2>Tên hiển thị</h2>
+  <p class="hint">Tên này hiện trong toàn bộ web. Để trống thì dùng cách gọi mặc định.</p>
+  <div class="grid2"><div><label for="nA">Tên Người A${uid==="A"?" (bạn)":""}</label><input id="nA" maxlength="20" autocomplete="off" value="${esc(names.A||"")}"></div>
+  <div><label for="nB">Tên Người B${uid==="B"?" (bạn)":""}</label><input id="nB" maxlength="20" autocomplete="off" value="${esc(names.B||"")}"></div></div>
+  <div class="row"><button class="btn" data-act="names">Lưu tên</button></div></section>`;
+  if(!secure)return note+nm+msg("Cần cài mã riêng cho từng người","Chia sẻ check-in và chỉnh sửa câu hỏi cần CODE_A và CODE_B trên Vercel (xem README).");
+  return note+nm+prefCard()+editorCard();
+}
+
+app.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,i=+b.dataset.i;
+  if(a==="names")act({action:"setnames",A:$("nA").value,B:$("nB").value}).then(ok=>{if(ok){mmsg="Đã lưu tên.";render()}});
+  else if(a==="qadd"){
+    edit.splice(edit.findIndex(x=>x.k==="trigger"),0,{k:"c"+Date.now().toString(36).slice(-6),s:"Câu mới",t:"Câu hỏi mới",d:"",isNew:true,_open:true,o:["Mức 0 (tệ nhất)","Mức 1","Mức 2","Mức 3","Mức 4 (tốt nhất)"]});
+    render();
+  }
+  else if(a==="qup"&&i>0){[edit[i-1],edit[i]]=[edit[i],edit[i-1]];render()}
+  else if(a==="qdown"&&i<edit.length-1){[edit[i+1],edit[i]]=[edit[i],edit[i+1]];render()}
+  else if(a==="qdel"){edit[i]._del=true;render()}
+  else if(a==="qdelno"){delete edit[i]._del;render()}
+  else if(a==="qdelyes"){edit.splice(i,1);render()}
+  else if(a==="qsave"){
+    const items=edit.map(({_open,_del,isNew,...rest})=>rest);
+    act({action:"setq",items}).then(ok=>{if(ok){edit=null;mmsg="Đã lưu câu hỏi.";render()}});
+  }
+  else if(a==="qreset"){resetAsk=true;render()}
+  else if(a==="qresetno"){resetAsk=false;render()}
+  else if(a==="qresetyes"){resetAsk=false;act({action:"resetq"}).then(ok=>{if(ok){edit=null;mmsg="Đã khôi phục câu hỏi mặc định.";render()}})}
+});
+app.addEventListener("input",ev=>{
+  const e=ev.target.dataset&&ev.target.dataset.e;
+  if(!e||!edit)return;
+  const [i,f,j]=e.split(":"),it=edit[+i];
+  if(f==="o")it.o[+j]=ev.target.value;else if(f==="c")it.c[+j][1]=ev.target.value;else it[f]=ev.target.value;
+});
+app.addEventListener("change",ev=>{
+  const t=ev.target;
+  if(t.id==="cm"){metric=t.value;render();return}
+    if(t.id==="pa"||t.id==="pb"){
+    const auto=$("pa").checked,safe=auto&&$("pb").checked;
+    $("pb").disabled=!auto;if(!auto)$("pb").checked=false;
+    pref={autoShare:auto,autoSafety:safe};
+    if(draft&&!ownEntries().some(e=>e.date===draft.date)){draft.shared=auto;draft.shareSafety=safe}
+    act({action:"setpref",autoShare:auto,autoSafety:safe});
+  }
+});
+app.addEventListener("toggle",ev=>{
+  const d=ev.target;
+  if(d.classList&&d.classList.contains("ed")&&edit&&edit[+d.dataset.i])edit[+d.dataset.i]._open=d.open;
+},true);
 
 function loginCard(){
   return`<section class="card"><h2>Vào sổ hẹn hò</h2>
@@ -486,7 +696,7 @@ async function api(body){
   if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
   return j;
 }
-function apply(j){const s=JSON.stringify([j.ideas,j.checkins]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];secure=!!j.secure;if(j.who)uid=j.who;ready=true;return ch}
+function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};ready=true;return ch}
 async function load(silent){
   try{const ch=apply(await api());if(ch||!silent)render()}
   catch(e){if(e===401)render(true);else if(!silent){err="Chưa kết nối được, bạn thử lại nhé.";render()}}
@@ -520,13 +730,16 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){authed=false;ready=false;ideas=[];checkins=[];draft=null;mode="love";last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
-  else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";render(true)}
-  else if(a==="mtab"){mtab=b.dataset.t;err="";mmsg="";cdel=false;render(true)}
+  else if(a==="logout"){authed=false;ready=false;ideas=[];checkins=[];msgs=[];showCheer=false;draft=null;mode="love";names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
+  else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
+  else if(a==="mpre"){const t=$("mtext");t.value=PRESETS[+b.dataset.i];t.focus()}
+  else if(a==="msend"){const t=$("mtext").value.trim();if(!t){err="Hãy viết nội dung lời nhắn.";render();return}act({action:"sendmsg",text:t}).then(ok=>{if(ok){mmsg="Đã gửi lời nhắn.";render(true)}})}
+  else if(a==="mtab"){mode="mood";mtab=b.dataset.t;err="";mmsg="";cdel=false;showCheer=false;render(true)}
   else if(a==="csave")csave();
   else if(a==="shareNow"){draft.shared=true;draft.shareSafety=true;csave()}
   else if(a==="ccopy")ccopy();
-  else if(a==="clr"){const k=b.dataset.k,q=QUESTIONS.find(x=>x.k===k);if(q.o)delete draft.scores[k];else draft[k]=null;app.querySelectorAll('input[name="'+k+'"]').forEach(r=>{r.checked=false});if(k==="safety")$("sp").innerHTML=""}
+  else if(a==="clr"){const k=b.dataset.k,q=QUESTIONS.find(x=>x.k===k);if(q.o)delete draft.scores[k];else if(k==="trigger")draft.triggers=[];else draft[k]=null;app.querySelectorAll('input[name="'+k+'"]').forEach(r=>{r.checked=false});if(k==="safety")$("sp").innerHTML=""}
   else if(a==="cdel"){cdel=true;render()}
   else if(a==="cdelno"){cdel=false;render()}
   else if(a==="cdelyes"){cdel=false;const dt=draft.date;act({action:"delcheckin",date:dt}).then(ok=>{if(ok){loadDraft(dt);mmsg="Đã xoá check-in.";render(true)}})}
@@ -548,10 +761,17 @@ app.addEventListener("click",e=>{
 app.addEventListener("input",e=>{if(e.target.closest("#frm"))preview();const n=e.target.dataset&&e.target.dataset.n;if(n&&draft)draft.notes[n]=e.target.value});
 app.addEventListener("change",e=>{
   const t=e.target;
-  if(t.type==="radio"&&draft){
+  if(t.type==="checkbox"&&t.name==="trigger"&&draft){
+    const on=t.checked,v=t.value;
+    draft.triggers=draft.triggers.filter(x=>x!==v&&(v==="none"?false:x!=="none"));
+    if(on)draft.triggers.push(v);
+    app.querySelectorAll('input[name="trigger"]').forEach(c=>{c.checked=draft.triggers.includes(c.value)});
+    mmsg="";showCheer=false;
+  }
+  else if(t.type==="radio"&&draft){
     const q=QUESTIONS.find(x=>x.k===t.name);if(!q)return;
     if(q.o)draft.scores[q.k]=+t.value;else draft[q.k]=t.value;
-    mmsg="";if(q.k==="safety")$("sp").innerHTML=support(draft.safety);
+    mmsg="";showCheer=false;if(q.k==="safety")$("sp").innerHTML=support(draft.safety);
   }
   else if(t.id==="sh"){draft.shared=t.checked;if(!t.checked)draft.shareSafety=false;$("shs").disabled=!t.checked;$("shs").checked=draft.shareSafety}
   else if(t.id==="shs")draft.shareSafety=t.checked;

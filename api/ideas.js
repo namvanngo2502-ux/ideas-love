@@ -15,7 +15,8 @@ const CODE_A = process.env.CODE_A, CODE_B = process.env.CODE_B, SHARED = process
 const SECURE = !!(CODE_A && CODE_B);
 const KEY = "ideas"; // đề hẹn hò: field = id hex; check-in: field = "ci:<A|B>:<yyyy-mm-dd>"
 
-const QKEYS = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"];
+// Phải khớp với mã câu hỏi thang điểm trong DEFAULT_QUESTIONS ở index.html (test.js kiểm tra điều này).
+const QKEYS = ["q1", "q2", "q3", "q4nhac", "q4phim", "q4muasam", "q4dibo", "q4dulich", "q4giadinh", "q4tuonglai", "q5", "q6", "q6an", "q6them", "q7", "q9"];
 const NKEYS = [...QKEYS, "trigger", "safety"];
 const TRIG = ["none", "work", "media", "love", "family", "other"];
 const SAFE = ["none", "fleeting", "repeated", "plan", "skip"];
@@ -51,10 +52,60 @@ const get = async (id) => {
 const put = (x) => redis("HSET", KEY, x.id, JSON.stringify(x));
 async function all() {
   const a = (await redis("HGETALL", KEY)) || [];
-  const ideas = [], checkins = [];
-  for (let i = 0; i < a.length; i += 2) (a[i].startsWith("ci:") ? checkins : ideas).push(JSON.parse(a[i + 1]));
+  const ideas = [], checkins = [], prefs = {}, messages = [];
+  let cfg = { names: {}, items: null };
+  for (let i = 0; i < a.length; i += 2) {
+    const k = a[i], o = JSON.parse(a[i + 1]);
+    if (k === "cfg") cfg = o;
+    else if (k.startsWith("pref:")) prefs[k.slice(5)] = o;
+    else if (k.startsWith("msg:")) messages.push(o);
+    else (k.startsWith("ci:") ? checkins : ideas).push(o);
+  }
   ideas.sort((p, q) => p.createdAt - q.createdAt);
-  return { ideas, checkins };
+  messages.sort((p, q) => p.createdAt - q.createdAt);
+  return { ideas, checkins, cfg, prefs, messages };
+}
+// cfg: { names: {A, B}, items: null (dùng câu hỏi mặc định trong index.html) | danh sách câu hỏi đã chỉnh }
+const getCfg = async () => {
+  const v = await redis("HGET", KEY, "cfg");
+  return v ? JSON.parse(v) : { names: {}, items: null };
+};
+const putCfg = (c) => redis("HSET", KEY, "cfg", JSON.stringify(c));
+
+// Kiểm tra bộ câu hỏi do người dùng sửa: đúng một câu "trigger" (chọn nhiều) và một câu "safety" (chọn một),
+// còn lại là câu thang điểm 5 mức, mức 0 là tiêu cực nhất và mức 4 là tích cực nhất.
+// Điểm số lưu theo mã câu hỏi nên mã không được đổi. "g" gom các câu cùng một mặt khi tính chỉ số.
+function cleanItems(items) {
+  if (!Array.isArray(items) || items.length < 3 || items.length > 30) throw bad(400, "Số câu hỏi không hợp lệ (3 đến 30).");
+  const seen = new Set(), out = [];
+  let nt = 0, ns = 0, scale = 0;
+  for (const it of items) {
+    const k = str(it && it.k, 12);
+    if (!/^[a-z][a-z0-9]{0,11}$/.test(k) || seen.has(k)) throw bad(400, "Mã câu hỏi không hợp lệ.");
+    seen.add(k);
+    const t = str(it.t, 120);
+    if (!t) throw bad(400, "Mỗi câu hỏi cần có tiêu đề.");
+    const base = { k, s: str(it.s, 24) || t.slice(0, 24), t, d: str(it.d, 600) };
+    if (k === "trigger" || k === "safety") {
+      const vals = k === "trigger" ? TRIG : SAFE, c = Array.isArray(it.c) ? it.c : [];
+      if (k === "trigger") nt++; else ns++;
+      base.c = vals.map((v) => {
+        const f = c.find((x) => Array.isArray(x) && x[0] === v), l = str(f && f[1], 80);
+        if (!l) throw bad(400, "Thiếu tên cho một lựa chọn.");
+        return [v, l];
+      });
+    } else {
+      scale++;
+      const o = Array.isArray(it.o) ? it.o.map((x) => str(x, 80)) : [];
+      if (o.length !== 5 || o.some((x) => !x)) throw bad(400, "Mỗi câu thang điểm cần đủ 5 mức.");
+      base.o = o;
+      const g = str(it.g, 12);
+      if (/^[a-z][a-z0-9]{0,11}$/.test(g)) { base.g = g; base.gl = str(it.gl, 24) || base.s; }
+    }
+    out.push(base);
+  }
+  if (nt !== 1 || ns !== 1 || scale < 1) throw bad(400, "Cần giữ câu yếu tố kích hoạt, câu an toàn và ít nhất một câu thang điểm.");
+  return out;
 }
 
 function view(x, who, today) {
@@ -75,7 +126,7 @@ function ciView(c, who) {
   if (!c.shared) return null;
   const notes = { ...c.notes };
   if (!c.shareSafety) delete notes.safety;
-  return { who: c.who, date: c.date, scores: c.scores, trigger: c.trigger, notes, safety: c.shareSafety ? c.safety : null, shared: true, shareSafety: c.shareSafety, updatedAt: c.updatedAt };
+  return { who: c.who, date: c.date, scores: c.scores, triggers: c.triggers, notes, safety: c.shareSafety ? c.safety : null, shared: true, shareSafety: c.shareSafety, updatedAt: c.updatedAt };
 }
 
 async function checkin(b, who, today) {
@@ -85,24 +136,55 @@ async function checkin(b, who, today) {
   const field = `ci:${who}:${date}`;
   if (b.action === "delcheckin") return redis("HDEL", KEY, field);
 
+  const cfg = await getCfg();
+  const scaleIds = cfg.items ? cfg.items.filter((i) => i.o).map((i) => i.k) : QKEYS;
+  const noteIds = cfg.items ? cfg.items.map((i) => i.k) : NKEYS;
   const src = b.scores && typeof b.scores === "object" ? b.scores : {};
   const scores = {};
-  for (const k of QKEYS) {
+  for (const k of scaleIds) {
     if (src[k] === undefined || src[k] === null) continue;
     if (!Number.isInteger(src[k]) || src[k] < 0 || src[k] > 4) throw bad(400, "Điểm phải từ 0 đến 4.");
     scores[k] = src[k];
   }
-  const trigger = TRIG.includes(b.trigger) ? b.trigger : null;
+  let triggers = Array.isArray(b.triggers) ? [...new Set(b.triggers.filter((v) => TRIG.includes(v)))] : [];
+  if (triggers.length > 1) triggers = triggers.filter((v) => v !== "none"); // "Không có" không đi cùng lựa chọn khác
   const safety = SAFE.includes(b.safety) ? b.safety : null;
   const notes = {};
-  for (const k of NKEYS) { const t = str(b.notes && b.notes[k], 300); if (t) notes[k] = t; }
-  if (!Object.keys(scores).length && !trigger && !safety && !Object.keys(notes).length) throw bad(400, "Hãy trả lời ít nhất một câu.");
+  for (const k of noteIds) { const t = str(b.notes && b.notes[k], 300); if (t) notes[k] = t; }
+  if (!Object.keys(scores).length && !triggers.length && !safety && !Object.keys(notes).length) throw bad(400, "Hãy trả lời ít nhất một câu.");
   const shared = !!b.shared;
-  return redis("HSET", KEY, field, JSON.stringify({ who, date, scores, trigger, safety, notes, shared, shareSafety: shared && !!b.shareSafety, updatedAt: Date.now() }));
+  return redis("HSET", KEY, field, JSON.stringify({ who, date, scores, triggers, safety, notes, shared, shareSafety: shared && !!b.shareSafety, updatedAt: Date.now() }));
 }
 
 async function act(b, who, today) {
   const a = b.action;
+  if (a === "setnames") {
+    const cfg = await getCfg();
+    cfg.names = { A: str(b.A, 20), B: str(b.B, 20) };
+    return putCfg(cfg);
+  }
+  if (a === "sendmsg") {
+    const text = str(b.text, 300);
+    if (!text) throw bad(400, "Hãy viết nội dung lời nhắn.");
+    const { messages } = await all();
+    // giữ tối đa 100 lời nhắn gần nhất
+    for (const m of messages.slice(0, Math.max(0, messages.length - 99))) await redis("HDEL", KEY, m.id);
+    const createdAt = Date.now(), id = `msg:${createdAt}:${who}`;
+    return redis("HSET", KEY, id, JSON.stringify({ id, from: who, to: who === "A" ? "B" : "A", text, createdAt, read: false }));
+  }
+  if (a === "readmsg") {
+    const { messages } = await all();
+    for (const m of messages) if (m.to === who && !m.read) await redis("HSET", KEY, m.id, JSON.stringify({ ...m, read: true }));
+    return;
+  }
+  if (a === "setq" || a === "resetq" || a === "setpref") {
+    if (!SECURE) throw bad(403, "Cần đặt CODE_A và CODE_B (mỗi người một mã) để dùng phần này.");
+    if (a === "setpref")
+      return redis("HSET", KEY, "pref:" + who, JSON.stringify({ autoShare: !!b.autoShare, autoSafety: !!b.autoShare && !!b.autoSafety }));
+    const cfg = await getCfg();
+    cfg.items = a === "resetq" ? null : cleanItems(b.items);
+    return putCfg(cfg);
+  }
   if (a === "checkin" || a === "delcheckin") return checkin(b, who, today);
   if (a === "create") {
     const date = str(b.date, 10), answer = str(b.answer, 60);
@@ -170,9 +252,12 @@ module.exports = async (req, res) => {
     } else if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const { ideas, checkins } = await all();
+    const { ideas, checkins, cfg, prefs, messages } = await all();
     res.status(200).json({
       who, secure: SECURE,
+      messages: messages.filter((m) => m.from === who || m.to === who).slice(-60),
+      cfg: { names: cfg.names || {}, items: cfg.items || null },
+      pref: prefs[who] || {},
       ideas: ideas.map((x) => view(x, who, today)),
       checkins: checkins.map((c) => ciView(c, who)).filter(Boolean).sort((p, q) => (p.date < q.date ? -1 : 1)),
     });

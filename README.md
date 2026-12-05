@@ -3,7 +3,9 @@
 Web nhỏ cho hai người, có hai phần:
 
 - **Hẹn hò:** mỗi người ra đề hẹn hò theo từng ngày trong tuần, web tự sinh 5 gợi ý, người kia mở dần từng gợi ý để đoán. Đoán càng sớm càng nhiều sao, đoán trúng thì nhận phần thưởng.
-- **Tâm trạng:** phiếu check-in 10 câu mỗi ngày (lo lắng, suy nghĩ lặp lại, tập trung, hứng thú, năng lượng, giấc ngủ, cơ thể, yếu tố kích hoạt, cảm giác được lắng nghe, an toàn với bản thân). Web tính chỉ số ổn định 0–100, vẽ biểu đồ 30 ngày và so sánh 7 ngày gần nhất với 7 ngày trước để thấy sự cải thiện.
+- **Tâm trạng:** phiếu check-in mỗi ngày, gồm lo lắng, suy nghĩ lặp lại, tập trung, hứng thú với từng sở thích (nghe nhạc, xem phim, mua sắm, đi dạo, du lịch, gọi cho gia đình), hứng thú với dự định sắp tới, năng lượng, giấc ngủ, ăn uống, thèm ăn, cơ thể, yếu tố kích hoạt (chọn nhiều), cảm giác được lắng nghe và câu an toàn. Web vẽ biểu đồ 30 ngày, so sánh 7 ngày gần nhất với 7 ngày trước, và gửi lời động viên kèm mức thay đổi so với lần check-in trước.
+- **Lời nhắn:** hai người nhắn cho nhau (tối đa 300 ký tự), có câu gợi ý sẵn, có huy hiệu tin chưa đọc.
+- **Cài đặt:** đặt tên cho Người A và Người B, bật tự động chia sẻ check-in cho người kia theo dõi, chỉnh sửa toàn bộ câu hỏi và các mức trả lời.
 
 ## Cấu trúc
 
@@ -48,19 +50,21 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 
 ## Quyền riêng tư của tab Tâm trạng
 
-- Mỗi check-in mặc định chỉ người điền xem được. Người kia chỉ thấy check-in mà người điền tick **Chia sẻ**.
-- Câu 10 (an toàn với bản thân) và ghi chú của câu 10 có ô tick riêng. Không tick thì người kia không thấy, kể cả khi đã chia sẻ phần còn lại.
+- Mỗi check-in mặc định chỉ người điền xem được. Người kia chỉ thấy check-in mà người điền tick **Chia sẻ**, hoặc khi người điền bật tự động chia sẻ trong Cài đặt. Quyền chia sẻ luôn thuộc về người điền.
+- Câu an toàn và ghi chú của câu đó có ô tick riêng. Không tick thì người kia không thấy, kể cả khi đã chia sẻ phần còn lại.
 - Việc che giấu nằm ở server, nên nó chỉ đáng tin khi mỗi người có mã riêng. Nếu chỉ đặt `COUPLE_CODE` dùng chung, tab Tâm trạng bị khoá và báo cần cài `CODE_A`, `CODE_B`.
 - Dữ liệu lưu trong Redis không mã hoá. Ai vào được tài khoản Vercel hoặc Upstash của bạn đều đọc được. Hãy bảo vệ các tài khoản đó bằng xác thực hai bước.
-- Câu 10 không được tính vào chỉ số cải thiện. Khi ai đó chọn "có suy nghĩ thoáng qua", "lặp lại" hoặc "có ý định hoặc kế hoạch", web hiện ngay thông tin hỗ trợ: 115 (cấp cứu), Ngày Mai 096 306 1414, HOPE 0865 044 400. Giờ hoạt động của các đường dây có thể thay đổi, hãy kiểm tra lại định kỳ và sửa trong `index.html` (hằng `LINES`) nếu cần.
+- Câu an toàn không được tính vào chỉ số cải thiện. Khi ai đó chọn "có suy nghĩ thoáng qua", "lặp lại" hoặc "có ý định hoặc kế hoạch", web hiện ngay thông tin hỗ trợ: 115 (cấp cứu), Ngày Mai 096 306 1414, HOPE 0865 044 400. Giờ hoạt động của các đường dây có thể thay đổi, hãy kiểm tra lại định kỳ và sửa trong `index.html` (hằng `LINES`) nếu cần.
 - Công cụ này giúp hai người quan sát và trao đổi. Nó không chẩn đoán và không thay thế bác sĩ hay chuyên gia sức khỏe tâm thần.
 
 ## Cách tính chỉ số
 
-- Câu 1, 2, 3, 7: điểm càng cao càng tệ, nên được đảo chiều. Câu 4, 5, 6, 9: điểm càng cao càng tốt. Câu 8 và 10 không tính điểm.
-- Chỉ số ngày = trung bình các câu đã trả lời, quy về 0–100. Bỏ qua câu nào cũng được.
-- So sánh tuần cần ít nhất 3 ngày check-in ở mỗi tuần. Thay đổi từ 7 điểm trở lên mới tính là tốt lên hay kém đi (từng câu: từ 0,3 điểm trên thang 0–4).
+- Mọi câu thang điểm đều xếp từ tiêu cực (mức 0) đến tích cực (mức 4), nên điểm càng cao càng tốt. Khi chỉnh câu hỏi hãy giữ đúng thứ tự này, nếu không chỉ số sẽ sai.
+- Các câu cùng nhóm được gộp thành một "mặt": 6 sở thích là một mặt "Hứng thú", ăn uống và thèm ăn là một mặt "Ăn uống". Nhờ vậy nhiều câu cùng chủ đề không lấn át các mặt khác. Câu bạn tự thêm có thể xếp vào nhóm bằng trường `g` khi lưu qua API, mặc định là một mặt riêng.
+- Chỉ số ngày = trung bình các mặt đã trả lời, quy về 0–100. Bỏ qua câu nào cũng được. Yếu tố kích hoạt và câu an toàn không tính điểm.
+- So sánh tuần cần ít nhất 3 ngày check-in ở mỗi tuần. Thay đổi từ 7 điểm trở lên mới tính là tốt lên hay kém đi (từng mặt: từ 0,3 điểm trên thang 0–4). Lời động viên dùng ngưỡng 5 điểm so với lần check-in có điểm gần nhất.
 - Nếu trong 14 ngày gần nhất có ít nhất 7 ngày check-in và chỉ số trung bình dưới 50, web nhắc nên cân nhắc gặp chuyên gia. Đây chỉ là gợi ý, không phải chẩn đoán. Ngưỡng nằm trong hàm `lowStretch` ở `index.html`.
+- Check-in thử đã lưu trước bản này dùng chiều điểm cũ (câu lo lắng, suy nghĩ lặp lại, tập trung, cơ thể đảo ngược) và mã câu cũ, nên hãy xoá chúng trước khi dùng thật.
 
 ## Lưu ý khác
 
