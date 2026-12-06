@@ -84,6 +84,9 @@ input,select,textarea{width:100%;padding:.65rem .8rem;border:2px solid var(--lin
 .win{text-align:center;align-items:center}
 .win .big{width:84px;height:84px;fill:var(--berry);animation:pop .7s cubic-bezier(.3,1.5,.5,1) both}
 .win .stars{font-size:1.4rem;color:var(--gold);letter-spacing:.15em;animation:pop .7s .25s both}
+.rwl{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.rwl li span{color:var(--muted)}
+.rwl li.got{background:var(--ok-bg);border-radius:10px;padding:2px 6px}
 .reward{width:100%;background:var(--ok-bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
 .reward .rw{font:600 1.15rem var(--f-display)}
 .empty{align-items:center;text-align:center;border-style:dashed;box-shadow:none}
@@ -180,6 +183,8 @@ const dm=s=>{const d=parse(s);return pad(d.getDate())+"/"+pad(d.getMonth()+1)};
 const WD=["Chủ nhật","Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy"],WS=["CN","T2","T3","T4","T5","T6","T7"];
 const long=s=>WD[parse(s).getDay()]+" "+dm(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TIERS=["Quà lớn nhất","Quà lớn","Quà nhỏ"],tierOf=n=>n<=1?0:n<=3?1:2;
+let giftT="fr1";
 const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
 const MOOD=["lãng mạn","vui nhộn","thư giãn","phiêu lưu","ấm cúng"];
 const TIME=["buổi sáng","buổi trưa","buổi chiều","buổi tối","cả ngày"];
@@ -350,11 +355,16 @@ function guessPanel(){
   return`<section class="card"><p class="eyebrow">Đề của ${who} · ${esc(long(sel))}</p>
   <h2>${sel===today?"Hôm nay mình hẹn hò thế nào nhỉ?":"Buổi hẹn ngày "+dm(sel)+" là gì nhỉ?"}</h2>
   ${clueList(x.clues,rev,false)}
-  <div class="row"><button class="btn alt" data-act="more" data-id="${id}" ${rev>=5?"disabled":""}>Mở thêm gợi ý (${rev}/5)</button><span class="stars">Đoán trúng lúc này: ${6-rev} sao</span></div>
+  <div class="row"><button class="btn alt" data-act="more" data-id="${id}" ${rev>=5?"disabled":""}>Mở thêm gợi ý (${rev}/5)</button><span class="stars">Đoán trúng lúc này: ${6-rev} sao · ${TIERS[tierOf(rev)]}</span></div>
   <div class="row"><input id="gtext" data-id="${id}" maxlength="60" autocomplete="off" placeholder="Bạn nghĩ đó là gì?" aria-label="Câu trả lời của bạn"><button class="btn" data-act="guess" data-id="${id}">Đoán!</button></div>
-  ${guessLog(x,false)}<p class="hint">Có một phần thưởng bí mật đang chờ nếu bạn đoán trúng.</p></section>`;
+  ${guessLog(x,false)}<p class="hint">Có phần thưởng bí mật đang chờ. Mở càng ít gợi ý, quà càng lớn: 1 gợi ý là quà lớn nhất, 2–3 gợi ý là quà lớn, 4–5 gợi ý là quà nhỏ.</p></section>`;
 }
 
+function rewardsHtml(x){
+  if(!Array.isArray(x.rewards))return`<p>Phần thưởng: <b>${esc(x.reward)}</b></p>`;
+  const lab=["Đoán trúng với 1 gợi ý","Với 2–3 gợi ý","Với 4–5 gợi ý"];
+  return`<div><p class="eyebrow">Phần thưởng</p><ul class="rwl">${x.rewards.map((r,i)=>`<li${x.solved&&tierOf(x.revealed)===i?' class="got"':""}><span>${lab[i]}</span> <b>${esc(r)}</b></li>`).join("")}</ul></div>`;
+}
 function mineCard(x){
   const a=x,id=esc(x.id);
   return`<section class="card"><p class="eyebrow">Đề của bạn · ${esc(long(sel))}</p>
@@ -362,7 +372,7 @@ function mineCard(x){
   ${clueList(x.clues,5,true)}
   <p class="status">${x.solved?`Người ấy đã đoán trúng! ${stars(x.stars)}`:x.guesses.length?`Người ấy đã đoán ${x.guesses.length} lần, mở ${x.revealed}/5 gợi ý.`:"Người ấy chưa đoán lần nào."}</p>
   ${guessLog(x,true)}
-  <p>Phần thưởng: <b>${esc(x.reward)}</b></p>
+  ${rewardsHtml(x)}
   ${x.solved?`<div class="row"><button class="btn alt" data-act="claim" data-id="${id}">${x.claimed?"Đã trao quà ✓ (bấm để bỏ)":"Đánh dấu đã trao quà"}</button></div>`:""}
   <div class="row">${delAsk===x.id?`<span>Xoá đề này?</span><button class="btn alt sm" data-act="delyes" data-id="${id}">Xoá</button><button class="btn ghost sm" data-act="delno">Giữ lại</button>`:`<button class="btn ghost sm" data-act="del" data-id="${id}">Xoá đề</button><span class="hint">Muốn sửa? Xoá rồi tạo lại.</span>`}</div></section>`;
 }
@@ -384,7 +394,11 @@ function makePanel(){
       <div><label for="fg">Nhóm hoạt động</label><select id="fg">${opt(CAT)}</select></div>
     </div>
     <div><label for="fc">Gợi ý riêng của bạn (không bắt buộc)</label><input id="fc" maxlength="100" autocomplete="off" placeholder="Ví dụ: Có bắp rang bơ"></div>
-    <div><label for="fr">Phần thưởng nếu người ấy đoán trúng</label><input id="fr" maxlength="80" autocomplete="off" placeholder="Ví dụ: Một cái ôm thật chặt">
+    <div><p class="eyebrow">Phần thưởng nếu người ấy đoán trúng</p><p class="hint">Mở càng ít gợi ý, quà càng lớn. Người ấy chỉ biết có quà, chưa biết quà gì.</p>
+      <label for="fr1">Đoán trúng với 1 gợi ý (lớn nhất)</label><input id="fr1" maxlength="80" autocomplete="off" placeholder="Ví dụ: Massage vai 10 phút">
+      <label for="fr3">Đoán trúng với 2–3 gợi ý</label><input id="fr3" maxlength="80" autocomplete="off" placeholder="Ví dụ: Một cái ôm thật chặt">
+      <label for="fr5">Đoán trúng với 4–5 gợi ý</label><input id="fr5" maxlength="80" autocomplete="off" placeholder="Ví dụ: Một nụ hôn lên má">
+      <p class="hint">Chạm vào ô rồi chọn gợi ý bên dưới:</p>
       <div class="chips">${GIFTS.map(g=>`<button type="button" class="chip" data-act="gift" data-r="${esc(g)}">${esc(g)}</button>`).join("")}</div></div>
     <div><h3>5 gợi ý sẽ hiện thế này</h3><div id="pv" style="margin-top:8px"></div></div>
     <div class="row"><button class="btn" data-act="save" ${busy?"disabled":""}>Gửi đề cho người ấy</button></div>
@@ -417,7 +431,7 @@ function render(reset){
   if($("pv"))preview();
 }
 
-const form=()=>({answer:$("fa").value,alts:$("fo").value,mood:$("fm").value,time:$("ft").value,place:$("fs").value,cost:$("fk").value,cat:$("fg").value,custom:$("fc").value,reward:$("fr").value});
+const form=()=>({answer:$("fa").value,alts:$("fo").value,mood:$("fm").value,time:$("ft").value,place:$("fs").value,cost:$("fk").value,cat:$("fg").value,custom:$("fc").value,rewards:[$("fr1").value,$("fr3").value,$("fr5").value]});
 function preview(){
   const f=form();
   $("pv").innerHTML=norm(f.answer)?clueList(build(f),5,true):`<p class="hint">Nhập ý tưởng hẹn hò để xem 5 gợi ý.</p>`;
@@ -646,6 +660,7 @@ function settingsView(){
   return note+nm+prefCard()+editorCard();
 }
 
+app.addEventListener("focusin",e=>{if(/^fr[135]$/.test(e.target.id))giftT=e.target.id});
 app.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,i=+b.dataset.i;
@@ -719,7 +734,7 @@ async function act(body,reset){
 function save(){
   const f=form();
   if(!norm(f.answer)){err="Hãy nhập ý tưởng hẹn hò trước nhé.";render();return}
-  act({action:"create",date:sel,answer:f.answer.trim(),alts:f.alts.trim(),clues:build(f),reward:f.reward.trim()||GIFTS[0]},true);
+  act({action:"create",date:sel,answer:f.answer.trim(),alts:f.alts.trim(),clues:build(f),rewards:f.rewards.map(r=>r.trim())},true);
 }
 function guess(id){
   const el=$("gtext");
@@ -758,7 +773,7 @@ app.addEventListener("click",e=>{
   else if(a==="tab"){tab=b.dataset.tab;err="";delAsk=null;render(true)}
   else if(a==="prev"||a==="next"){const n=a==="prev"?-7:7;wk=add(wk,n);sel=add(sel,n);err="";render(true)}
   else if(a==="now"){wk=monday(today);sel=today;render(true)}
-  else if(a==="gift"){$("fr").value=b.dataset.r}
+  else if(a==="gift"){const t=$(giftT);t.value=b.dataset.r;t.focus()}
   else if(a==="save")save();
   else if(a==="guess")guess(id);
   else if(a==="more")act({action:"more",id});

@@ -108,6 +108,11 @@ function cleanItems(items) {
   return out;
 }
 
+// Phần thưởng giảm dần theo số gợi ý đã mở: 1 gợi ý = mức 0 (lớn nhất), 2-3 gợi ý = mức 1, 4-5 gợi ý = mức 2.
+const tierOf = (n) => (n <= 1 ? 0 : n <= 3 ? 1 : 2);
+const DEFAULT_REWARDS = ["Massage vai 10 phút", "Một cái ôm thật chặt", "Một nụ hôn lên má"];
+const prizeOf = (x) => (Array.isArray(x.rewards) ? x.rewards[tierOf(x.revealed)] : x.reward);
+
 function view(x, who, today) {
   if (x.authorId === who) return x;
   const future = x.date > today;
@@ -115,7 +120,7 @@ function view(x, who, today) {
     id: x.id, date: x.date, authorId: x.authorId,
     clues: future ? [] : x.clues.slice(0, x.revealed),
     revealed: x.revealed, guesses: x.guesses, solved: x.solved, stars: x.stars, claimed: x.claimed,
-    reward: x.solved ? x.reward : null,
+    reward: x.solved ? prizeOf(x) : null, tier: tierOf(x.revealed),
     answer: x.solved ? x.answer : null,
   };
 }
@@ -194,7 +199,7 @@ async function act(b, who, today) {
     return put({
       id: crypto.randomBytes(6).toString("hex"), date, authorId: who,
       clues: b.clues.map((c) => str(c, 200)), answer, alts: str(b.alts, 120),
-      reward: str(b.reward, 80) || "Một cái ôm thật chặt",
+      rewards: DEFAULT_REWARDS.map((d, i) => str(Array.isArray(b.rewards) ? b.rewards[i] : i === 0 ? b.reward : "", 80) || d),
       revealed: 1, guesses: [], solved: false, stars: 0, claimed: false, createdAt: Date.now(),
     });
   }

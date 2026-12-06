@@ -34,14 +34,14 @@ const clues = ["1", "2", "3", "4", "5"];
 async function legacy() {
   const call = load({ COUPLE_CODE: "secret" });
   assert.equal((await call("GET", "sai", "A")).s, 401);
-  let r = await call("POST", "secret", "A", { action: "create", date: day(0), answer: "Đi xem phim", alts: "coi phim, đi rạp", clues, reward: "Một cái ôm" });
+  let r = await call("POST", "secret", "A", { action: "create", date: day(0), answer: "Đi xem phim", alts: "coi phim, đi rạp", clues, rewards: ["Quà 1 gợi ý", "Quà 3 gợi ý", "Quà 5 gợi ý"] });
   assert.equal(r.s, 200);
   assert.equal((await call("POST", "secret", "A", { action: "create", date: day(0), answer: "x", clues })).s, 409);
   const id = r.j.ideas[0].id;
 
   r = await call("GET", "secret", "B");
   assert.deepEqual(r.j.ideas[0].clues, ["1"]);
-  assert.ok(!JSON.stringify(r.j).includes("xem phim") && !JSON.stringify(r.j).includes("ôm"));
+  assert.ok(!JSON.stringify(r.j).includes("xem phim") && !JSON.stringify(r.j).includes("Quà"));
   r = await call("POST", "secret", "B", { action: "guess", id, text: "đi dạo" });
   assert.equal(r.j.ideas[0].solved, false);
   r = await call("POST", "secret", "B", { action: "more", id });
@@ -51,13 +51,14 @@ async function legacy() {
   r = await call("POST", "secret", "B", { action: "guess", id, text: "DI XEM PHIM" });
   assert.equal(r.j.ideas[0].solved, true);
   assert.equal(r.j.ideas[0].stars, 4);
-  assert.equal(r.j.ideas[0].reward, "Một cái ôm");
+  assert.equal(r.j.ideas[0].reward, "Quà 3 gợi ý"); // mở 2 gợi ý thì nhận quà mức giữa
 
   r = await call("POST", "secret", "A", { action: "create", date: day(-1), answer: "Đi dạo", clues });
   const id2 = r.j.ideas.find((x) => x.date === day(-1)).id;
   await call("POST", "secret", "B", { action: "guess", id: id2, text: "ra công viên" });
   r = await call("POST", "secret", "A", { action: "mark", id: id2, i: 0 });
   assert.equal(r.j.ideas.find((x) => x.id === id2).solved, true);
+  assert.equal((await call("GET", "secret", "B")).j.ideas.find((x) => x.id === id2).reward, "Massage vai 10 phút"); // 1 gợi ý: quà lớn nhất, mặc định
   r = await call("POST", "secret", "A", { action: "claim", id });
   assert.equal(r.j.ideas.find((x) => x.id === id).claimed, true);
 
