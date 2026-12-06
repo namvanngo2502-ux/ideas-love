@@ -109,6 +109,7 @@ textarea{resize:vertical}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.dlg{animation:none}}
 .prog{font:800 1.1rem var(--f-display);margin:0;color:var(--ok)}
+.sign{font:800 1rem var(--f-display);color:var(--berry);margin:0}
 .prog.down{color:var(--berry)}
 .cheer{display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center}
 .cheer .big{width:44px;height:44px;color:var(--berry);fill:currentColor}
@@ -281,14 +282,14 @@ function cheer(es,date){
     level:idx===null?"na":idx>=75?"high":idx>=50?"mid":"low"};
 }
 function cheerText(c){
-  if(c.flagged)return["Cảm ơn bạn đã nói thật. Hôm nay hãy ưu tiên ở bên một người bạn tin, đừng ở một mình với những suy nghĩ này."];
-  const L=[{high:"Hôm nay bạn đang ở trạng thái khá tốt. Hãy nhớ điều gì đã giúp bạn, để lặp lại vào những ngày sau.",mid:"Hôm nay có lúc ổn, có lúc chưa, và vậy là bình thường. Dừng lại để lắng nghe bản thân đã là một cách chăm sóc chính mình.",low:"Hôm nay khá nặng nề. Cảm ơn bạn đã nói thật về điều đó, bạn không phải gồng một mình. Một việc nhỏ như uống nước, đi dạo vài phút hay nhắn cho người ấy cũng có ích.",na:"Cảm ơn bạn đã check-in hôm nay."}[c.level]];
+  if(c.flagged)return["Cảm ơn bạn đã nói thật với mình. Hôm nay đừng ở một mình với những suy nghĩ này nhé. Mình luôn ở đây, và hãy nói với thêm một người bạn tin."];
+  const L=[{high:"Hôm nay bạn trông khá ổn, mình vui lắm. Nhớ lại điều gì đã giúp bạn để lặp lại những ngày sau nhé.",mid:"Hôm nay có lúc ổn, có lúc chưa, và vậy là bình thường. Mình thấy bạn đã dừng lại để lắng nghe bản thân, mình trân trọng điều đó.",low:"Hôm nay nặng nề lắm phải không. Cảm ơn bạn đã nói thật, bạn không phải gồng một mình. Uống chút nước, đi dạo vài phút hoặc nhắn cho mình nhé.",na:"Cảm ơn bạn đã check-in hôm nay."}[c.level]];
   const when=c.gap===1?"hôm qua":c.gap+" ngày trước",d=c.delta===null?0:Math.round(Math.abs(c.delta));
-  if(c.status==="first")L.push("Đây là check-in có điểm đầu tiên. Sau vài ngày, bạn sẽ thấy được sự thay đổi.");
-  else if(c.status==="up")L.push(`Tốt hơn lần check-in ${when} khoảng ${d} điểm. Từng bước nhỏ cũng là tiến bộ.`);
-  else if(c.status==="down")L.push(`Thấp hơn lần check-in ${when} khoảng ${d} điểm. Những ngày chùng xuống là một phần của hành trình và không xoá đi những gì bạn đã làm được.`);
-  else L.push(`Gần như ngang với lần check-in ${when}. Giữ được nhịp cũng là điều đáng quý.`);
-  if(c.best&&c.status!=="down")L.push(`Mặt cải thiện rõ nhất: ${c.best.label}.`);
+  if(c.status==="first")L.push("Đây là check-in có điểm đầu tiên. Vài ngày nữa mình sẽ cùng bạn nhìn lại sự thay đổi.");
+  else if(c.status==="up")L.push(`Mình thấy bạn tốt hơn lần check-in ${when} khoảng ${d} điểm. Từng bước nhỏ cũng là tiến bộ, mình tự hào về bạn.`);
+  else if(c.status==="down")L.push(`Hôm nay thấp hơn lần check-in ${when} khoảng ${d} điểm. Những ngày chùng xuống là một phần của hành trình và không xoá đi những gì bạn đã làm được.`);
+  else L.push(`Gần như ngang với lần check-in ${when}. Bạn giữ được nhịp, mình thấy điều đó đáng quý lắm.`);
+  if(c.best&&c.status!=="down")L.push(`Mặt tiến bộ rõ nhất: ${c.best.label}.`);
   return L;
 }
 /*end*/
@@ -477,9 +478,9 @@ function cheerHtml(){
   const c=cheer(ownEntries(),draft.date);if(!c)return"";
   const chip=c.delta===null||c.flagged?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} so với lần trước</span>`;
   const prog=c.delta===null||c.flagged?"":c.status==="up"?"Bạn đã tiến bộ so với lần trước!":c.status==="down"?"Hôm nay hơi chùng xuống, và vậy cũng không sao.":"Bạn đang giữ vững nhịp.";
-  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh"><svg class="big"><use href="#hrt"/></svg><h2 id="chh">Cảm ơn bạn đã check-in</h2>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
+  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh"><svg class="big"><use href="#hrt"/></svg><h2 id="chh">Lời chúc từ ${esc(pname())}</h2><p class="hint">Tin nhắn tự động gửi sau khi bạn check-in, không phải ${esc(pname())} gõ tay.</p>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
   ${c.idx!==null&&!c.flagged?`<p class="row"><span class="chip2">Chỉ số hôm nay ${Math.round(c.idx)}/100</span>${chip}</p>`:""}
-  ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}
+  ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}<p class="sign">— ${esc(pname())}</p>
   <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div><button class="btn ghost sm" id="cx" data-act="cclose">Đóng</button></section></div>`;
 }
 

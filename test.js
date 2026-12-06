@@ -211,7 +211,7 @@ function uiTests(m) {
   c = m.cheer([mk(m.add(today, -1), 1), mk(today, 3)], today);
   assert.equal(c.status, "up");
   assert.equal(c.gap, 1);
-  assert.ok(m.cheerText(c).join(" ").includes("Tốt hơn lần check-in hôm qua khoảng 50 điểm"));
+  assert.ok(m.cheerText(c).join(" ").includes("tốt hơn lần check-in hôm qua khoảng 50 điểm"));
   assert.ok(c.best);
   c = m.cheer([mk(m.add(today, -3), 3), mk(today, 1)], today);
   assert.equal(c.status, "down");
