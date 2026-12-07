@@ -165,7 +165,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -228,6 +228,18 @@ function uiTests(m) {
   assert.equal(m.cheer([mk(today, 2)], m.add(today, -1)), null);
   c = m.cheer([{ date: today, scores: { q1: 4 }, safety: "plan" }], today);
   assert.ok(c.flagged && m.cheerText(c).length === 1);
+  // lời nhắn theo bối cảnh
+  const sc = (o, date = today, extra = {}) => ({ date, scores: Object.fromEntries(scaleQs.map((q) => [q.k, 3])), ...extra, ...(o ? { scores: { ...Object.fromEntries(scaleQs.map((q) => [q.k, 3])), ...o } } : {}) });
+  assert.ok(Object.values(m.LOVE_MSGS).every((l) => l.length === 10 && l.every((x) => x.trim())));
+  assert.equal(m.cheer([sc({ q1: 0 })], today).cat, "worry");
+  assert.equal(m.cheer([sc({ q4tuonglai: 0 })], today).cat, "hope");
+  assert.equal(m.cheer([sc({ q5: 1 })], today).cat, "joy");
+  assert.equal(m.cheer([sc({ q9: 0 })], today).cat, "love");
+  assert.equal(m.cheer([sc(null, today, { triggers: ["love"] })], today).cat, "love");
+  assert.equal(m.cheer([sc({ q1: 1, q9: 1 })], today).cat === "worry" || m.cheer([sc({ q1: 1, q9: 1 })], today).cat === "love", true);
+  assert.equal(m.cheer([sc({ q1: 1, q9: 1 })], today).msg, m.cheer([sc({ q1: 1, q9: 1 })], today).msg); // cùng ngày thì cùng lời nhắn
+  assert.ok(m.LOVE_MSGS[m.cheer([sc(null)], today).cat].includes(m.cheer([sc(null)], today).msg));
+  assert.ok(m.cheerText(m.cheer([sc({ q1: 0 })], today)).join(" ").includes(m.cheer([sc({ q1: 0 })], today).msg));
   // câu hỏi tuỳ chỉnh: thêm câu vào nhóm sở thích
   m.q = [...m.QUESTIONS, { k: "q4khac", s: "Vẽ", g: "hungthu", gl: "Hứng thú", t: "Vẽ", d: "", o: ["a", "b", "c", "d", "e"] }];
   assert.equal(m.aspects().find((a) => a.key === "g:hungthu").items.length, 7);

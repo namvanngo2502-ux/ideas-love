@@ -280,6 +280,27 @@ function lowStretch(es,today){
   const v=within(es,add(today,-13),today).map(dayIdx).filter(x=>x!==null);
   return v.length>=7&&mean(v)<50;
 }
+// Lời nhắn viết sẵn, chọn theo bối cảnh check-in (nguồn: danh sách 50 lời nhắn của Bắp).
+const LOVE_MSGS={
+cheer:["Vợ iu không cần phải mạnh mẽ mọi lúc đâu, mệt thì cứ nghỉ ngơi nhé, anh luôn ở đây.","Hôm nay em đã cố gắng nhiều rồi, hãy tự hào về bản thân nhé.","Không cần phải hoàn hảo, em chỉ cần được là chính mình thôi.","Chậm một chút cũng không sao, miễn là em vẫn đang chăm sóc bản thân.","Anh tin em có thể tìm lại những niềm vui nhỏ bé của mình.","Ngày hôm nay khó khăn không có nghĩa ngày mai cũng sẽ như vậy.","Em không cần phải giải quyết mọi thứ ngay lập tức đâu.","Hãy cho bản thân một chút dịu dàng, em xứng đáng được yêu thương.","Anh mong em luôn nhớ rằng bản thân em rất đáng quý.","Dù hôm nay thế nào, em vẫn là cô gái anh thương."],
+worry:["Có những chuyện chưa cần tìm được câu trả lời ngay hôm nay đâu em.","Em không cần phải nhớ hết mọi thứ mới có thể yên tâm.","Khi tâm trí mệt mỏi, mình nghỉ một chút rồi tiếp tục nhé.","Anh không mong em hết lo ngay, anh chỉ mong em đỡ phải chịu đựng một mình.","Một suy nghĩ xuất hiện không có nghĩa em phải giải quyết nó ngay.","Em cứ để mọi thứ chậm lại, không cần vội vàng với chính mình.","Anh sẽ lắng nghe, không phán xét và không bắt em phải giải thích thêm.","Dù tâm trí đang rối, em vẫn có thể dành cho mình một khoảnh khắc bình yên.","Không sao nếu hôm nay em chưa cảm thấy vui.","Anh mong em bớt khắt khe với chính mình một chút nhé."],
+joy:["Mình thử nghe một bài nhạc em thích nhé, không cần phải vui ngay đâu.","Anh muốn cùng em đi dạo, ăn món ngon và tận hưởng một buổi chiều nhẹ nhàng.","Những niềm vui nhỏ vẫn luôn đáng để mình chờ đợi.","Cuối tuần này mình cùng tạo thêm một kỷ niệm thật xinh nhé.","Anh muốn cùng em khám phá thêm nhiều nơi mới.","Một cốc nước ngon, một bài nhạc hay và một ngày thật nhẹ nhàng nhé em.","Anh mong em sẽ lại tìm thấy niềm vui trong những điều từng khiến em hạnh phúc.","Hôm nay mình không cần làm gì lớn lao, chỉ cần có một khoảnh khắc dễ chịu.","Anh muốn dành cho em nhiều buổi hẹn hò bất ngờ hơn nữa.","Phía trước vẫn còn rất nhiều món ngon và chuyến đi đẹp đang chờ hai đứa mình."],
+love:["Anh không chỉ muốn ở bên em lúc vui, mà cả những ngày em mệt mỏi.","Anh muốn học cách yêu em bằng những hành động khiến em cảm nhận được.","Em không cần phải luôn ổn để được anh yêu thương.","Anh sẽ cố gắng lắng nghe em trọn vẹn hơn mỗi ngày.","Anh muốn trở thành người khiến em cảm thấy được tôn trọng và an toàn.","Anh biết lời nói chưa đủ, nên anh sẽ để hành động chứng minh.","Anh không muốn em phải nhắc mãi về những điều em cần.","Cảm xúc của em quan trọng và anh muốn hiểu chúng tốt hơn.","Anh muốn cùng em xây dựng một cuộc sống mà cả hai đều háo hức mong chờ.","Cảm ơn em vì đã chia sẻ với anh những điều em đang trải qua."],
+hope:["Mong một ngày gần đây, em thức dậy với thật nhiều háo hức.","Anh muốn cùng em biến những ước mơ nhỏ thành những kỷ niệm thật.","Hà Nội, những chuyến đi và căn nhà nhỏ của hai đứa mình vẫn đang chờ nhé.","Mình còn nhiều điều đẹp đẽ chưa cùng nhau trải nghiệm mà.","Anh muốn mỗi tháng đều có một điều mới khiến em mong chờ.","Tương lai không cần hoàn hảo, chỉ cần hai đứa cùng xây dựng từng chút một.","Anh mong những ngày sắp tới sẽ có thêm nhiều tiếng cười của em.","Mình sẽ cùng nhau tạo nên những ngày bình dị nhưng thật đáng nhớ.","Anh muốn em có thật nhiều lý do để yêu cuộc sống của chính mình.","Vợ iu cứ đi từng bước nhé, anh sẽ đồng hành bằng sự kiên trì và những hành động thật."]
+};
+// Chọn nhóm lời nhắn theo bối cảnh: lo lắng, thiếu hứng thú, ít mong chờ, chưa thấy được lắng nghe; nhiều nhóm phù hợp thì luân phiên theo ngày.
+function pickCat(e,status,level){
+  const v=k=>Number.isInteger(e.scores[k])?e.scores[k]:null,low=(k,t)=>v(k)!==null&&v(k)<=t;
+  const hs=aspects().find(a=>a.key==="g:hungthu"),hv=hs?aspVal(e,hs):null;
+  const c=[];
+  if(low("q1",1)||low("q2",1))c.push("worry");
+  if(low("q4tuonglai",1))c.push("hope");
+  if((hv!==null&&hv<=1.5)||low("q5",1))c.push("joy");
+  if(low("q9",1)||trigOf(e).includes("love"))c.push("love");
+  if(!c.length)c.push(status==="up"||level==="high"?"hope":"cheer");
+  const day=Math.floor(parse(e.date)/864e5);
+  return{cat:c[day%c.length],day};
+}
 // So check-in của ngày `date` với check-in có điểm gần nhất trước đó để viết lời động viên.
 function cheer(es,date){
   const e=es.find(x=>x.date===date);if(!e)return null;
@@ -288,19 +309,19 @@ function cheer(es,date){
   const pidx=prev?dayIdx(prev):null,delta=idx!==null&&pidx!==null?idx-pidx:null;
   let best=null;
   if(prev)aspects().forEach(a=>{const c=aspVal(e,a),p=aspVal(prev,a);if(c!==null&&p!==null&&c-p>=0.5&&(!best||c-p>best.d))best={label:a.label,d:c-p}});
-  return{idx,pidx,delta,best,flagged:FLAGGED.includes(e.safety),
+  const st=delta===null?"first":delta>=5?"up":delta<=-5?"down":"same",lv=idx===null?"na":idx>=75?"high":idx>=50?"mid":"low";
+  const pk=pickCat(e,st,lv);
+  return{idx,pidx,delta,best,flagged:FLAGGED.includes(e.safety),cat:pk.cat,msg:LOVE_MSGS[pk.cat][(pk.day*7+Object.keys(LOVE_MSGS).indexOf(pk.cat))%10],
     gap:prev?Math.round((parse(date)-parse(prev.date))/864e5):null,
-    status:delta===null?"first":delta>=5?"up":delta<=-5?"down":"same",
-    level:idx===null?"na":idx>=75?"high":idx>=50?"mid":"low"};
+    status:st,level:lv};
 }
 function cheerText(c){
-  if(c.flagged)return["Cảm ơn bạn đã nói thật với mình. Hôm nay đừng ở một mình với những suy nghĩ này nhé. Mình luôn ở đây, và hãy nói với thêm một người bạn tin."];
-  const L=[{high:"Hôm nay bạn trông khá ổn, mình vui lắm. Nhớ lại điều gì đã giúp bạn để lặp lại những ngày sau nhé.",mid:"Hôm nay có lúc ổn, có lúc chưa, và vậy là bình thường. Mình thấy bạn đã dừng lại để lắng nghe bản thân, mình trân trọng điều đó.",low:"Hôm nay nặng nề lắm phải không. Cảm ơn bạn đã nói thật, bạn không phải gồng một mình. Uống chút nước, đi dạo vài phút hoặc nhắn cho mình nhé.",na:"Cảm ơn bạn đã check-in hôm nay."}[c.level]];
-  const when=c.gap===1?"hôm qua":c.gap+" ngày trước",d=c.delta===null?0:Math.round(Math.abs(c.delta));
-  if(c.status==="first")L.push("Đây là check-in có điểm đầu tiên. Vài ngày nữa mình sẽ cùng bạn nhìn lại sự thay đổi.");
-  else if(c.status==="up")L.push(`Mình thấy bạn tốt hơn lần check-in ${when} khoảng ${d} điểm. Từng bước nhỏ cũng là tiến bộ, mình tự hào về bạn.`);
-  else if(c.status==="down")L.push(`Hôm nay thấp hơn lần check-in ${when} khoảng ${d} điểm. Những ngày chùng xuống là một phần của hành trình và không xoá đi những gì bạn đã làm được.`);
-  else L.push(`Gần như ngang với lần check-in ${when}. Bạn giữ được nhịp, mình thấy điều đó đáng quý lắm.`);
+  if(c.flagged)return["Cảm ơn em đã nói thật với anh. Hôm nay đừng ở một mình với những suy nghĩ này nhé. Anh luôn ở đây, và em hãy nói với thêm một người em tin."];
+  const L=[c.msg],when=c.gap===1?"hôm qua":c.gap+" ngày trước",d=c.delta===null?0:Math.round(Math.abs(c.delta));
+  if(c.status==="first")L.push("Đây là check-in có điểm đầu tiên. Vài ngày nữa mình cùng nhìn lại sự thay đổi của em nhé.");
+  else if(c.status==="up")L.push(`Anh thấy em tốt hơn lần check-in ${when} khoảng ${d} điểm. Từng bước nhỏ cũng là tiến bộ, anh tự hào về em.`);
+  else if(c.status==="down")L.push(`Hôm nay thấp hơn lần check-in ${when} khoảng ${d} điểm. Những ngày chùng xuống là một phần của hành trình và không xoá đi những gì em đã làm được.`);
+  else L.push(`Gần như ngang với lần check-in ${when}. Em giữ được nhịp, anh thấy điều đó đáng quý lắm.`);
   if(c.best&&c.status!=="down")L.push(`Mặt tiến bộ rõ nhất: ${c.best.label}.`);
   return L;
 }
@@ -524,8 +545,8 @@ function qHtml(q,i){
 function cheerHtml(){
   const c=cheer(ownEntries(),draft.date);if(!c)return"";
   const chip=c.delta===null||c.flagged?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} so với lần trước</span>`;
-  const prog=c.delta===null||c.flagged?"":c.status==="up"?"Bạn đã tiến bộ so với lần trước!":c.status==="down"?"Hôm nay hơi chùng xuống, và vậy cũng không sao.":"Bạn đang giữ vững nhịp.";
-  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh">${stickerSvg(c.flagged||c.status==="down"?"om":c.status==="up"?"coll":"yeu",88)}<h2 id="chh">Lời chúc từ ${esc(pname())}</h2><p class="hint">Tin nhắn tự động gửi sau khi bạn check-in, không phải ${esc(pname())} gõ tay.</p>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
+  const prog=c.delta===null||c.flagged?"":c.status==="up"?"Em đã tiến bộ so với lần trước!":c.status==="down"?"Hôm nay hơi chùng xuống, và vậy cũng không sao em.":"Em đang giữ vững nhịp.";
+  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh">${stickerSvg(c.flagged||c.status==="down"?"om":c.status==="up"?"coll":"yeu",88)}<h2 id="chh">Lời chúc từ ${esc(pname())}</h2><p class="hint">Lời nhắn viết sẵn, được chọn tự động theo check-in hôm nay của bạn.</p>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
   ${c.idx!==null&&!c.flagged?`<p class="row"><span class="chip2">Chỉ số hôm nay ${Math.round(c.idx)}/100</span>${chip}</p>`:""}
   ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}<p class="sign">— ${esc(pname())}</p>
   <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div><button class="btn ghost sm" id="cx" data-act="cclose">Đóng</button></section></div>`;
