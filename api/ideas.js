@@ -52,18 +52,20 @@ const get = async (id) => {
 const put = (x) => redis("HSET", KEY, x.id, JSON.stringify(x));
 async function all() {
   const a = (await redis("HGETALL", KEY)) || [];
-  const ideas = [], checkins = [], prefs = {}, messages = [];
+  const ideas = [], checkins = [], prefs = {}, messages = [], events = [];
   let cfg = { names: {}, items: null };
   for (let i = 0; i < a.length; i += 2) {
     const k = a[i], o = JSON.parse(a[i + 1]);
     if (k === "cfg") cfg = o;
     else if (k.startsWith("pref:")) prefs[k.slice(5)] = o;
     else if (k.startsWith("msg:")) messages.push(o);
+    else if (k.startsWith("ev:")) events.push(o);
     else (k.startsWith("ci:") ? checkins : ideas).push(o);
   }
   ideas.sort((p, q) => p.createdAt - q.createdAt);
   messages.sort((p, q) => p.createdAt - q.createdAt);
-  return { ideas, checkins, cfg, prefs, messages };
+  events.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.createdAt - q.createdAt));
+  return { ideas, checkins, cfg, prefs, messages, events };
 }
 // cfg: { names: {A, B}, items: null (dùng câu hỏi mặc định trong index.html) | danh sách câu hỏi đã chỉnh }
 const getCfg = async () => {
@@ -109,6 +111,8 @@ function cleanItems(items) {
 }
 
 // Phần thưởng giảm dần theo số gợi ý đã mở: 1 gợi ý = mức 0 (lớn nhất), 2-3 gợi ý = mức 1, 4-5 gợi ý = mức 2.
+// Sự kiện đã qua quá 7 ngày thì không trả về nữa.
+const add7 = (d) => new Date(Date.parse(d + "T00:00:00Z") - 7 * 864e5).toISOString().slice(0, 10);
 const tierOf = (n) => (n <= 1 ? 0 : n <= 3 ? 1 : 2);
 const DEFAULT_REWARDS = ["Massage vai 10 phút", "Một cái ôm thật chặt", "Một nụ hôn lên má"];
 const prizeOf = (x) => (Array.isArray(x.rewards) ? x.rewards[tierOf(x.revealed)] : x.reward);
@@ -170,6 +174,22 @@ async function act(b, who, today) {
     const cfg = await getCfg();
     cfg.names = { A: str(b.A, 20), B: str(b.B, 20) };
     return putCfg(cfg);
+  }
+  if (a === "addevent") {
+    const title = str(b.title, 60), date = str(b.date, 10);
+    if (!title) throw bad(400, "Hãy đặt tên cho sự kiện.");
+    if (!validDate(date) || date < today) throw bad(400, "Ngày sự kiện phải từ hôm nay trở đi.");
+    const { events } = await all();
+    if (events.filter((e) => e.date >= today).length >= 30) throw bad(400, "Có quá nhiều sự kiện sắp tới, hãy xoá bớt.");
+    const createdAt = Date.now(), id = `ev:${createdAt}:${who}`;
+    return redis("HSET", KEY, id, JSON.stringify({ id, authorId: who, title, date, note: str(b.note, 200), createdAt }));
+  }
+  if (a === "delevent") {
+    const { events } = await all();
+    const e = events.find((x) => x.id === b.id);
+    if (!e) throw bad(404, "Không tìm thấy sự kiện.");
+    if (e.authorId !== who) throw bad(403, "Chỉ người thêm mới xoá được sự kiện.");
+    return redis("HDEL", KEY, e.id);
   }
   if (a === "sendmsg") {
     const text = str(b.text, 300);
@@ -261,10 +281,11 @@ module.exports = async (req, res) => {
     } else if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const { ideas, checkins, cfg, prefs, messages } = await all();
+    const { ideas, checkins, cfg, prefs, messages, events } = await all();
     res.status(200).json({
       who, secure: SECURE,
       messages: messages.filter((m) => m.from === who || m.to === who).slice(-60),
+      events: events.filter((e) => e.date >= add7(today)),
       cfg: { names: cfg.names || {}, items: cfg.items || null },
       pref: prefs[who] || {},
       ideas: ideas.map((x) => view(x, who, today)),

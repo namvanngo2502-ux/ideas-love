@@ -133,6 +133,20 @@ async function secure() {
   assert.deepEqual([...stk.matchAll(/^ (\w+):\{l:/gm)].map((x) => x[1]), JSON.parse(fs.readFileSync(path.join(__dirname, "api/ideas.js"), "utf8").match(/const STICKERS = (\[.*?\]);/)[1]));
   assert.equal((await call("POST", "ma-b", "B", { action: "sendmsg", text: "x".repeat(400) })).j.messages.at(-1).text.length, 300);
 
+  // sự kiện sắp tới: ai thêm thì người đó xoá
+  const ev = { action: "addevent", title: "Đi Đà Lạt", date: day(10), note: "Anh đặt vé rồi" };
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, title: " " })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, date: day(-1) })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, date: "2026-13-40" })).s, 400);
+  r = await call("POST", "ma-b", "B", ev);
+  assert.equal(r.s, 200);
+  r = await call("GET", "ma-a", "A");
+  assert.equal(r.j.events.length, 1);
+  assert.equal(r.j.events[0].authorId, "B");
+  assert.equal((await call("POST", "ma-a", "A", { action: "delevent", id: r.j.events[0].id })).s, 403);
+  r = await call("POST", "ma-b", "B", { action: "delevent", id: r.j.events[0].id });
+  assert.equal(r.j.events.length, 0);
+
   // đặt tên, tuỳ chọn tự chia sẻ, chỉnh câu hỏi
   r = await call("POST", "ma-a", "A", { action: "setnames", A: "Lan", B: "Minh" });
   assert.deepEqual((await call("GET", "ma-b", "B")).j.cfg.names, { A: "Lan", B: "Minh" });
@@ -165,7 +179,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -228,6 +242,14 @@ function uiTests(m) {
   assert.equal(m.cheer([mk(today, 2)], m.add(today, -1)), null);
   c = m.cheer([{ date: today, scores: { q1: 4 }, safety: "plan" }], today);
   assert.ok(c.flagged && m.cheerText(c).length === 1);
+  // đếm ngược sự kiện
+  assert.equal(m.daysTo("2026-12-07", "2026-12-17"), 10);
+  assert.equal(m.evCopy(0, "X").kick, "Hôm nay rồi!");
+  assert.equal(m.evCopy(1, "X").kick, "Chỉ còn 1 ngày!");
+  assert.equal(m.evCopy(5, "X").kick, "Sắp tới rồi!");
+  assert.equal(m.evCopy(20, "X").kick, "Đếm ngược nè");
+  assert.equal(m.evCopy(90, "X").kick, "Một điều đẹp đang chờ");
+  for (const n of [0, 1, 3, 10, 45]) for (let i = 0; i < 3; i++) assert.ok(m.evCopy(n + i, "Đà Lạt").text.includes("Đà Lạt") && (n + i === 0 || m.evCopy(n + i, "Đà Lạt").text.includes(String(n + i)) || n + i === 1));
   // lời nhắn theo bối cảnh
   const sc = (o, date = today, extra = {}) => ({ date, scores: Object.fromEntries(scaleQs.map((q) => [q.k, 3])), ...extra, ...(o ? { scores: { ...Object.fromEntries(scaleQs.map((q) => [q.k, 3])), ...o } } : {}) });
   assert.ok(Object.values(m.LOVE_MSGS).every((l) => l.length === 10 && l.every((x) => x.trim())));
