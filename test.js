@@ -125,6 +125,12 @@ async function secure() {
   assert.equal(r.j.messages[0].read, false);
   r = await call("POST", "ma-b", "B", { action: "readmsg" });
   assert.equal(r.j.messages[0].read, true);
+  r = await call("POST", "ma-a", "A", { action: "sendmsg", sticker: "om" });
+  assert.equal(r.s, 200);
+  assert.equal(r.j.messages.at(-1).sticker, "om");
+  assert.equal((await call("POST", "ma-a", "A", { action: "sendmsg", sticker: "<script>" })).s, 400); // mã lạ không được lưu
+  const stk = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").match(/const STICKERS=\{([\s\S]*?)\n\};/)[1];
+  assert.deepEqual([...stk.matchAll(/^ (\w+):\{l:/gm)].map((x) => x[1]), JSON.parse(fs.readFileSync(path.join(__dirname, "api/ideas.js"), "utf8").match(/const STICKERS = (\[.*?\]);/)[1]));
   assert.equal((await call("POST", "ma-b", "B", { action: "sendmsg", text: "x".repeat(400) })).j.messages.at(-1).text.length, 300);
 
   // đặt tên, tuỳ chọn tự chia sẻ, chỉnh câu hỏi

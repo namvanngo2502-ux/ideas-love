@@ -113,6 +113,9 @@ const tierOf = (n) => (n <= 1 ? 0 : n <= 3 ? 1 : 2);
 const DEFAULT_REWARDS = ["Massage vai 10 phút", "Một cái ôm thật chặt", "Một nụ hôn lên má"];
 const prizeOf = (x) => (Array.isArray(x.rewards) ? x.rewards[tierOf(x.revealed)] : x.reward);
 
+// Mã sticker, khớp với STICKERS trong index.html (test.js kiểm tra).
+const STICKERS = ["om", "hon", "nho", "yeu", "nguhay", "coll", "xinloi", "camon"];
+
 function view(x, who, today) {
   if (x.authorId === who) return x;
   const future = x.date > today;
@@ -170,12 +173,13 @@ async function act(b, who, today) {
   }
   if (a === "sendmsg") {
     const text = str(b.text, 300);
-    if (!text) throw bad(400, "Hãy viết nội dung lời nhắn.");
+    const sticker = STICKERS.includes(b.sticker) ? b.sticker : "";
+    if (!text && !sticker) throw bad(400, "Hãy viết nội dung lời nhắn hoặc chọn sticker.");
     const { messages } = await all();
     // giữ tối đa 100 lời nhắn gần nhất
     for (const m of messages.slice(0, Math.max(0, messages.length - 99))) await redis("HDEL", KEY, m.id);
     const createdAt = Date.now(), id = `msg:${createdAt}:${who}`;
-    return redis("HSET", KEY, id, JSON.stringify({ id, from: who, to: who === "A" ? "B" : "A", text, createdAt, read: false }));
+    return redis("HSET", KEY, id, JSON.stringify({ id, from: who, to: who === "A" ? "B" : "A", text, sticker, createdAt, read: false }));
   }
   if (a === "readmsg") {
     const { messages } = await all();
