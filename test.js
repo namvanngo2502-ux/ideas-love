@@ -138,6 +138,12 @@ async function secure() {
   assert.equal((await call("POST", "ma-b", "B", { ...ev, title: " " })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...ev, date: day(-1) })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...ev, date: "2026-13-40" })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, time: "25:00" })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, time: "7pm" })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, date: day(0), time: "00:00" })).s, 400); // giờ đã qua trong hôm nay
+  assert.equal((await call("POST", "ma-b", "B", { ...ev, title: "Có giờ", time: "19:30" })).s, 200);
+  assert.equal((await call("GET", "ma-a", "A")).j.events.find((e) => e.title === "Có giờ").time, "19:30");
+  await call("POST", "ma-b", "B", { action: "delevent", id: (await call("GET", "ma-a", "A")).j.events.find((e) => e.title === "Có giờ").id });
   r = await call("POST", "ma-b", "B", ev);
   assert.equal(r.s, 200);
   r = await call("GET", "ma-a", "A");
@@ -179,7 +185,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -244,6 +250,11 @@ function uiTests(m) {
   assert.ok(c.flagged && m.cheerText(c).length === 1);
   // đếm ngược sự kiện
   assert.equal(m.daysTo("2026-12-07", "2026-12-17"), 10);
+  assert.equal(m.leftText(3 * 36e5 + 20 * 6e4), "3 giờ 20 phút");
+  assert.equal(m.leftText(45 * 6e4 - 1000), "45 phút");
+  assert.equal(m.leftText(-5), "0 phút");
+  assert.equal(m.evAt({ date: "2026-12-07", time: "19:30" }).getHours(), 19);
+  assert.equal(m.evAt({ date: "2026-12-07" }).getHours(), 0);
   assert.equal(m.evCopy(0, "X").kick, "Hôm nay rồi!");
   assert.equal(m.evCopy(1, "X").kick, "Chỉ còn 1 ngày!");
   assert.equal(m.evCopy(5, "X").kick, "Sắp tới rồi!");

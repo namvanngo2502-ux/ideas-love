@@ -25,6 +25,7 @@ const norm = (s) =>
   String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
 const sha = (s) => crypto.createHash("sha256").update(String(s)).digest();
 const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+const nowHM = () => new Date(Date.now() + (Number(process.env.TZ_OFFSET_HOURS) || 7) * 36e5).toISOString().slice(11, 16);
 const todayLocal = () => new Date(Date.now() + (Number(process.env.TZ_OFFSET_HOURS) || 7) * 36e5).toISOString().slice(0, 10);
 const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 const bad = (status, msg) => ({ status, msg });
@@ -179,10 +180,13 @@ async function act(b, who, today) {
     const title = str(b.title, 60), date = str(b.date, 10);
     if (!title) throw bad(400, "Hãy đặt tên cho sự kiện.");
     if (!validDate(date) || date < today) throw bad(400, "Ngày sự kiện phải từ hôm nay trở đi.");
+    const time = str(b.time, 5);
+    if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw bad(400, "Giờ không hợp lệ (dạng 19:30).");
+    if (time && date === today && time < nowHM()) throw bad(400, "Giờ này đã qua, hãy chọn giờ sau bây giờ.");
     const { events } = await all();
     if (events.filter((e) => e.date >= today).length >= 30) throw bad(400, "Có quá nhiều sự kiện sắp tới, hãy xoá bớt.");
     const createdAt = Date.now(), id = `ev:${createdAt}:${who}`;
-    return redis("HSET", KEY, id, JSON.stringify({ id, authorId: who, title, date, note: str(b.note, 200), createdAt }));
+    return redis("HSET", KEY, id, JSON.stringify({ id, authorId: who, title, date, time, note: str(b.note, 200), createdAt }));
   }
   if (a === "delevent") {
     const { events } = await all();

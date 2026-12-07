@@ -306,6 +306,9 @@ function pickCat(e,status,level){
   return{cat:c[day%c.length],day};
 }
 // Lời đếm ngược sự kiện: n là số ngày còn lại (0 = hôm nay), mỗi mức có 3 câu để đổi theo ngày.
+// Số ms từ lúc `now` đến sự kiện (không có giờ thì tính đến 00:00 ngày đó).
+const evAt=e=>{const d=parse(e.date);if(e.time){const[h,m]=e.time.split(":").map(Number);d.setHours(h,m,0,0)}return d};
+const leftText=ms=>{const m=Math.max(0,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>0?`${h} giờ ${m%60} phút`:`${m} phút`};
 const daysTo=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
 function evCopy(n,title){
   const T=[
@@ -721,28 +724,30 @@ function editorCard(){
   <div class="row">${resetAsk?`<span>Khôi phục toàn bộ câu hỏi mặc định?</span><button class="btn alt sm" data-act="qresetyes">Khôi phục</button><button class="btn ghost sm" data-act="qresetno">Giữ lại</button>`:`<button class="btn ghost sm" data-act="qreset">Khôi phục câu hỏi mặc định</button>`}</div></section>`;
 }
 // Sự kiện do người kia thêm, từ hôm nay trở đi, để hiện pop-up đếm ngược.
-const evList=()=>events.filter(e=>e.authorId!==uid&&e.date>=today).sort((a,b)=>a.date<b.date?-1:1);
+const evList=()=>events.filter(e=>e.authorId!==uid&&e.date>=today&&(e.date>today||!e.time||evAt(e)>new Date())).sort((a,b)=>a.date+(a.time||"")<b.date+(b.time||"")?-1:1);
 function evPopup(){
   const L=evList();if(!L.length)return"";
   const e=L[0],n=daysTo(today,e.date),c=evCopy(n,e.title),who=names[e.authorId]||"Người ấy";
   const st=n===0?"yeu":n===1?"hon":n<=7?"hen":"sao";
   return`<div class="modal"><div class="bk" data-act="evclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="evh">${stickerSvg(st,88)}
   <p class="eyebrow">${esc(c.kick)}</p><h2 id="evh">${esc(e.title)}</h2>
-  ${n>0?`<div class="cd" aria-label="Còn ${n} ngày"><b>${n}</b><span>ngày nữa</span></div>`:`<div class="cd"><b>♥</b><span>Hôm nay</span></div>`}
+  ${n>0?`<div class="cd" aria-label="Còn ${n} ngày"><b>${n}</b><span>ngày nữa</span></div>`:e.time?`<div class="cd"><b>${esc(leftText(evAt(e)-new Date()))}</b><span>nữa</span></div>`:`<div class="cd"><b>♥</b><span>Hôm nay</span></div>`}
+  ${e.time?`<p class="hint">${esc(dm(e.date))} lúc <b>${esc(e.time)}</b></p>`:""}
   <p>${esc(c.text)}</p>${e.note?`<p class="msgtxt evnote">“${esc(e.note)}”</p>`:""}
   <p class="hint">${esc(who)} đã thêm sự kiện này cho hai đứa.</p>
-  ${L.length>1?`<ul class="rwl" style="text-align:left;width:100%">${L.slice(1,4).map(x=>{const d=daysTo(today,x.date);return`<li><span>${d===0?"Hôm nay":"Còn "+d+" ngày"}</span> <b>${esc(x.title)}</b></li>`}).join("")}</ul>`:""}
+  ${L.length>1?`<ul class="rwl" style="text-align:left;width:100%">${L.slice(1,4).map(x=>{const d=daysTo(today,x.date);return`<li><span>${d===0?"Hôm nay":"Còn "+d+" ngày"}${x.time?" · "+esc(x.time):""}</span> <b>${esc(x.title)}</b></li>`}).join("")}</ul>`:""}
   <div class="row"><button class="btn" id="evx" data-act="evclose">Háo hức quá!</button><button class="btn alt" data-act="evmsg">Nhắn lại</button></div></section></div>`;
 }
 function eventsCard(){
   const L=events.filter(e=>e.date>=today).sort((a,b)=>a.date<b.date?-1:1);
   return`<section class="card"><p class="eyebrow">Sự kiện sắp tới</p><h2>Đếm ngược cùng nhau</h2>
-  <p class="hint">Sự kiện bạn thêm sẽ hiện pop-up đếm ngược cho người ấy mỗi ngày khi họ mở web.</p>
+  <p class="hint">Sự kiện bạn thêm sẽ hiện pop-up đếm ngược cho người ấy mỗi lần họ nhập mã vào web. Có thể chọn thêm giờ để đếm ngược đến từng phút trong ngày diễn ra.</p>
   <div><label for="et">Tên sự kiện</label><input id="et" maxlength="60" autocomplete="off" placeholder="Ví dụ: Chuyến đi Đà Lạt"></div>
   <div class="grid2"><div><label for="ed">Ngày diễn ra</label><input id="ed" type="date" min="${today}"></div>
-  <div><label for="en">Lời nhắn kèm theo (không bắt buộc)</label><input id="en" maxlength="200" autocomplete="off" placeholder="Anh đã đặt vé rồi nhé"></div></div>
+  <div><label for="eh">Giờ (không bắt buộc)</label><input id="eh" type="time"></div></div>
+  <div><label for="en">Lời nhắn kèm theo (không bắt buộc)</label><input id="en" maxlength="200" autocomplete="off" placeholder="Anh đã đặt vé rồi nhé"></div>
   <div class="row"><button class="btn" data-act="evadd">Thêm sự kiện</button></div>
-  ${L.length?`<ul class="mlist">${L.map(e=>{const n=daysTo(today,e.date);return`<li class="bub ${e.authorId===uid?"me":"them"}"><div class="row" style="justify-content:space-between"><b class="msgtxt">${esc(e.title)}</b><small>${esc(dm(e.date))} · ${n===0?"Hôm nay":"còn "+n+" ngày"}</small></div><small>${esc(names[e.authorId]||"Người "+e.authorId)} thêm</small>${e.authorId===uid?`<div class="row"><button class="btn ghost sm" data-act="evdel" data-id="${esc(e.id)}">Xoá</button></div>`:""}</li>`}).join("")}</ul>`:'<p class="hint">Chưa có sự kiện nào.</p>'}</section>`;
+  ${L.length?`<ul class="mlist">${L.map(e=>{const n=daysTo(today,e.date);return`<li class="bub ${e.authorId===uid?"me":"them"}"><div class="row" style="justify-content:space-between"><b class="msgtxt">${esc(e.title)}</b><small>${esc(dm(e.date))}${e.time?" "+esc(e.time):""} · ${n===0?(e.time&&evAt(e)<=new Date()?"đã bắt đầu":"hôm nay"):"còn "+n+" ngày"}</small></div><small>${esc(names[e.authorId]||"Người "+e.authorId)} thêm</small>${e.authorId===uid?`<div class="row"><button class="btn ghost sm" data-act="evdel" data-id="${esc(e.id)}">Xoá</button></div>`:""}</li>`}).join("")}</ul>`:'<p class="hint">Chưa có sự kiện nào.</p>'}</section>`;
 }
 function settingsView(){
   const note=(err?`<p class="err" role="alert">${esc(err)}</p>`:"")+(mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:"");
@@ -764,7 +769,7 @@ app.addEventListener("click",ev=>{
   else if(a==="evadd"){
     const title=$("et").value.trim(),date=$("ed").value;
     if(!title||!date){err="Hãy nhập tên và chọn ngày cho sự kiện.";render();return}
-    err="";act({action:"addevent",title,date,note:$("en").value.trim()}).then(ok=>{if(ok){mmsg="Đã thêm sự kiện.";render(true)}});
+    err="";act({action:"addevent",title,date,time:$("eh").value,note:$("en").value.trim()}).then(ok=>{if(ok){mmsg="Đã thêm sự kiện.";render(true)}});
   }
   else if(a==="evdel")act({action:"delevent",id:b.dataset.id}).then(ok=>{if(ok){mmsg="Đã xoá sự kiện.";render()}});
   else if(a==="names")act({action:"setnames",A:$("nA").value,B:$("nB").value}).then(ok=>{if(ok){mmsg="Đã lưu tên.";render()}});
@@ -824,7 +829,7 @@ async function api(body){
   return j;
 }
 function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};ready=true;
-  if(!evChecked){evChecked=true;if(evList().length){let seen="";try{seen=localStorage.getItem("hh_ev_"+uid)||""}catch{}if(seen!==today){showEv=true;try{localStorage.setItem("hh_ev_"+uid,today)}catch{}}}}
+  if(!evChecked){evChecked=true;if(evList().length)showEv=true}
   return ch}
 async function load(silent){
   try{const ch=apply(await api());if(ch||!silent)render()}
