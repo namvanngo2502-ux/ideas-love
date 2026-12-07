@@ -121,6 +121,9 @@ textarea{resize:vertical}
 .nd textarea{margin-top:6px}
 .mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .stks{display:flex;flex-wrap:wrap;gap:8px}
+.bub .stk,.dlg .stk{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.bub .stk,.dlg .stk{animation:none}}
 .stkb{border:0;background:none;padding:0;cursor:pointer;border-radius:16px}
 .stkb:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
 .stkb:active{transform:scale(.94)}
@@ -463,7 +466,17 @@ const STICKERS={
  nguhay:{l:"Ngủ ngon",b:_f(46,52,"#ffd7a8")+`<path d="M41 50h4M52 50h4" stroke="#ffd7a8" stroke-width="3"/><path d="M40 50q2 2 4 0M50 50q2 2 4 0" stroke="#4a2335" fill="none" stroke-width="1.6" stroke-linecap="round"/><text x="66" y="34" font-size="14" font-weight="800" fill="#7a5bd6" font-family="Nunito,Arial,sans-serif">Z</text><text x="76" y="24" font-size="10" font-weight="800" fill="#7a5bd6" font-family="Nunito,Arial,sans-serif">z</text>`},
  coll:{l:"Cố lên",b:_f(50,50,"#ffd7a8")+`<path d="M70 60l8-12" stroke="#ffd7a8" stroke-width="7" stroke-linecap="round"/><path d="M22 24l3 6 6 1-5 4 1 6-5-3-6 3 2-6-4-5 6-1z" fill="#ffc531"/><path d="M80 22l2 4 4 .6-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.6z" fill="#ffc531"/>`},
  xinloi:{l:"Xin lỗi",b:_f(50,50,"#ffd7a8")+`<path d="M62 30q3 6 0 9q-3-3 0-9z" fill="#6ab7ff"/><path d="M36 38l8 2M64 38l-8 2" stroke="#4a2335" stroke-width="1.8" stroke-linecap="round"/>`},
- camon:{l:"Cảm ơn",b:_f(50,48,"#ffd7a8")+_h(24,60,1.1)+_h(76,60,1.1)+`<path d="M34 72q16 8 32 0" stroke="#e8456f" stroke-width="3.5" fill="none" stroke-linecap="round"/>`}
+ camon:{l:"Cảm ơn",b:_f(50,48,"#ffd7a8")+_h(24,60,1.1)+_h(76,60,1.1)+`<path d="M34 72q16 8 32 0" stroke="#e8456f" stroke-width="3.5" fill="none" stroke-linecap="round"/>`},
+ nhay:{l:"Nháy mắt",b:_f(46,50,"#ffd7a8")+`<circle cx="51" cy="48" r="2.6" fill="#ffd7a8"/><path d="M48 48q3-3 6 0" stroke="#4a2335" fill="none" stroke-width="1.8" stroke-linecap="round"/>`+_h(74,32,1.2)},
+ hongio:{l:"Hôn gió",b:_f(40,50,"#ffd7a8")+`<rect x="35" y="52" width="10" height="7" fill="#ffd7a8"/><circle cx="40" cy="55" r="3" fill="#e8456f"/>`+_h(66,40,1.1)+_h(80,26,.8,"#ff8fab")+_h(78,54,.7)},
+ gian:{l:"Giận dỗi",b:_f(50,50,"#ffd7a8")+`<rect x="44" y="53" width="12" height="7" fill="#ffd7a8"/><path d="M45 58q5-4 10 0" stroke="#4a2335" fill="none" stroke-width="1.8" stroke-linecap="round"/><path d="M38 40l8 3M62 40l-8 3" stroke="#4a2335" stroke-width="2" stroke-linecap="round"/><path d="M70 28l6 4M76 24l-2 7" stroke="#e8456f" stroke-width="2.4" stroke-linecap="round"/>`},
+ doi:{l:"Đói bụng",b:_f(44,48,"#ffd7a8")+`<rect x="38" y="51" width="12" height="8" fill="#ffd7a8"/><ellipse cx="44" cy="55" rx="4" ry="3" fill="#4a2335"/><path d="M48 58q1 5-1 7" stroke="#6ab7ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M70 40v26M66 40v8q0 4 4 4q4 0 4-4v-8M82 40q-4 6-4 14h4z" stroke="#b4235a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`},
+ naytay:{l:"Nắm tay",b:_f(32,42,"#ffd7a8")+_f(68,42,"#ffc2d4")+`<path d="M36 58q14 18 28 0" stroke="#e8456f" stroke-width="3.5" fill="none" stroke-linecap="round"/>`+_h(50,68,1.4)},
+ hoa:{l:"Tặng hoa",b:_f(36,48,"#ffd7a8")+`<circle cx="70" cy="46" r="8" fill="#e8456f"/><circle cx="70" cy="46" r="3.5" fill="#b4235a"/><path d="M70 54v24" stroke="#3fa35f" stroke-width="3" stroke-linecap="round"/><path d="M70 68q9-2 11-9q-9 0-11 9z" fill="#3fa35f"/>`},
+ sao:{l:"Ngắm sao",b:_f(40,56,"#ffd7a8")+`<path d="M74 22a10 10 0 1 0 8 14a8 8 0 0 1-8-14z" fill="#ffc531"/><path d="M60 30l2 4 4 .6-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.6z" fill="#ffc531"/><circle cx="24" cy="26" r="2" fill="#ffc531"/><circle cx="46" cy="22" r="1.6" fill="#ffc531"/>`},
+ hen:{l:"Đi hẹn nhé",b:_f(34,52,"#ffd7a8")+`<rect x="58" y="56" width="16" height="14" rx="3" fill="#fff" stroke="#b4235a" stroke-width="2"/><path d="M74 59q7 0 0 8" stroke="#b4235a" fill="none" stroke-width="2"/><path d="M62 52q-3-4 0-7M69 52q-3-4 0-7" stroke="#ff8fab" stroke-width="2" fill="none" stroke-linecap="round"/>`+_h(68,32,.9)},
+ cuoi:{l:"Cười xỉu",b:_f(50,48,"#ffd7a8")+`<rect x="43" y="51" width="14" height="9" fill="#ffd7a8"/><path d="M42 52h16a8 8 0 0 1-16 0z" fill="#4a2335"/><path d="M33 48q-4 5-1 9M67 48q4 5 1 9" stroke="#6ab7ff" stroke-width="2.6" fill="none" stroke-linecap="round"/>`},
+ ngai:{l:"Ngại quá",b:_f(50,52,"#ffd7a8")+`<circle cx="40" cy="55" r="5.5" fill="#ff6f91" opacity=".55"/><circle cx="60" cy="55" r="5.5" fill="#ff6f91" opacity=".55"/><path d="M37 50q3-3 6 0M57 50q3-3 6 0" stroke="#4a2335" fill="none" stroke-width="1.8" stroke-linecap="round"/>`+_h(26,28,1)+_h(76,26,.8)}
 };
 const stickerSvg=(id,px)=>Object.prototype.hasOwnProperty.call(STICKERS,id)?`<svg class="stk" viewBox="0 0 100 100" width="${px}" height="${px}" role="img" aria-label="Sticker ${esc(STICKERS[id].l)}"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff0f5" stroke="#ffc2d4" stroke-width="2"/>${STICKERS[id].b}${_t(STICKERS[id].l)}</svg>`:"";
 const PRESETS=["Mình nhớ bạn nhiều lắm.","Hôm nay vất vả rồi, mình tự hào về bạn.","Mình luôn ở đây nếu bạn muốn kể.","Tối nay mình gọi cho bạn nhé?","Nhớ uống nước và nghỉ ngơi một chút nhé."];
@@ -473,7 +486,7 @@ function msgView(){
   <p class="hint">Viết vài dòng động viên hoặc rủ nhau làm gì đó. Người ấy sẽ thấy khi mở web.</p>
   ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
   <div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip" data-act="mpre" data-i="${i}">${esc(p)}</button>`).join("")}</div>
-  <p class="eyebrow">Gửi sticker</p><div class="stks">${Object.keys(STICKERS).map(k=>`<button type="button" class="stkb" data-act="mst" data-s="${k}" aria-label="Gửi sticker ${esc(STICKERS[k].l)}">${stickerSvg(k,68)}</button>`).join("")}</div>
+  <p class="eyebrow">Gửi sticker lãng mạn, vui nhộn</p><div class="stks">${Object.keys(STICKERS).map(k=>`<button type="button" class="stkb" data-act="mst" data-s="${k}" aria-label="Gửi sticker ${esc(STICKERS[k].l)}">${stickerSvg(k,68)}</button>`).join("")}</div>
   <div><label for="mtext">Lời nhắn của bạn</label><textarea id="mtext" rows="3" maxlength="300" placeholder="Viết gì đó thật dịu dàng…"></textarea></div>
   <div class="row"><button class="btn" data-act="msend">Gửi lời nhắn</button></div></section>
   <section class="card"><h3>Hộp thư</h3>${list.length?`<ul class="mlist">${list.map(m=>`<li class="bub ${m.from===uid?"me":"them"}"><div class="row" style="justify-content:space-between"><b>${esc(who(m.from))}</b><small>${esc(new Date(m.createdAt).toLocaleString("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))}</small></div>${m.sticker?`<div>${stickerSvg(m.sticker,96)}</div>`:""}${m.text?`<p class="msgtxt">${esc(m.text)}</p>`:""}${m.from===uid&&m.read?'<small>Đã xem</small>':""}</li>`).join("")}</ul>`:'<p class="hint">Chưa có lời nhắn nào.</p>'}</section>`;
@@ -512,7 +525,7 @@ function cheerHtml(){
   const c=cheer(ownEntries(),draft.date);if(!c)return"";
   const chip=c.delta===null||c.flagged?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} so với lần trước</span>`;
   const prog=c.delta===null||c.flagged?"":c.status==="up"?"Bạn đã tiến bộ so với lần trước!":c.status==="down"?"Hôm nay hơi chùng xuống, và vậy cũng không sao.":"Bạn đang giữ vững nhịp.";
-  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh"><svg class="big"><use href="#hrt"/></svg><h2 id="chh">Lời chúc từ ${esc(pname())}</h2><p class="hint">Tin nhắn tự động gửi sau khi bạn check-in, không phải ${esc(pname())} gõ tay.</p>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
+  return`<div class="modal"><div class="bk" data-act="cclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="chh">${stickerSvg(c.flagged||c.status==="down"?"om":c.status==="up"?"coll":"yeu",88)}<h2 id="chh">Lời chúc từ ${esc(pname())}</h2><p class="hint">Tin nhắn tự động gửi sau khi bạn check-in, không phải ${esc(pname())} gõ tay.</p>${prog?`<p class="prog ${c.status}">${prog}</p>`:""}
   ${c.idx!==null&&!c.flagged?`<p class="row"><span class="chip2">Chỉ số hôm nay ${Math.round(c.idx)}/100</span>${chip}</p>`:""}
   ${cheerText(c).map(t=>`<p>${esc(t)}</p>`).join("")}<p class="sign">— ${esc(pname())}</p>
   <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div><button class="btn ghost sm" id="cx" data-act="cclose">Đóng</button></section></div>`;

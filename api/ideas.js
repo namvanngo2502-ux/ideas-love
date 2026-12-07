@@ -114,7 +114,7 @@ const DEFAULT_REWARDS = ["Massage vai 10 phút", "Một cái ôm thật chặt",
 const prizeOf = (x) => (Array.isArray(x.rewards) ? x.rewards[tierOf(x.revealed)] : x.reward);
 
 // Mã sticker, khớp với STICKERS trong index.html (test.js kiểm tra).
-const STICKERS = ["om", "hon", "nho", "yeu", "nguhay", "coll", "xinloi", "camon"];
+const STICKERS = ["om", "hon", "nho", "yeu", "nguhay", "coll", "xinloi", "camon", "nhay", "hongio", "gian", "doi", "naytay", "hoa", "sao", "hen", "cuoi", "ngai"];
 
 function view(x, who, today) {
   if (x.authorId === who) return x;
