@@ -757,8 +757,7 @@ function musicHtml(){
   if(songState==="loading")return`<p class="hint">Đang chọn bài hát cho hôm nay…</p>`;
   if(!song)return songState==="none"?`<p class="hint">Hôm nay chưa tìm được bài hát phù hợp.</p>`:"";
   return`<div class="song">${song.art?`<img src="${esc(song.art)}" alt="" width="64" height="64">`:""}<div class="sinfo"><b class="msgtxt">${esc(song.name)}</b><span class="msgtxt">${esc(song.artist)}</span><span class="hint">Chủ đề: ${esc(songTerm)}</span></div>
-  <button class="btn sm" id="mplay" data-act="mplay" aria-pressed="${!player.paused}">${playLabel()}</button></div>
-  <p class="hint">Bản nghe thử 30 giây, cung cấp bởi iTunes.${song.link?` <a href="${esc(song.link)}" target="_blank" rel="noopener">Nghe đầy đủ trên Apple Music</a>`:""}</p>`;
+  <button class="btn sm" id="mplay" data-act="mplay" aria-pressed="${!player.paused}">${playLabel()}</button></div>`;
 }
 function evPopup(){
   const L=evList(),e=L[0];
@@ -766,14 +765,13 @@ function evPopup(){
   <p class="eyebrow">Chào mừng trở lại</p><h2 id="evh">Bài hát của hôm nay</h2>
   <p>Một giai điệu nhỏ cho ngày hôm nay của hai đứa.</p>${musicHtml()}
   <div class="row"><button class="btn" id="evx" data-act="evclose">Vào thôi</button><button class="btn alt" data-act="evmsg">Nhắn cho người ấy</button></div></section></div>`;
-  const n=daysTo(today,e.date),c=evCopy(n,e.title),who=names[e.authorId]||"Người ấy";
+  const n=daysTo(today,e.date),c=evCopy(n,e.title);
   const st=n===0?"yeu":n===1?"hon":n<=7?"hen":"sao";
   return`<div class="modal"><div class="bk" data-act="evclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="evh">${stickerSvg(st,88)}
   <p class="eyebrow">${esc(c.kick)}</p><h2 id="evh">${esc(e.title)}</h2>
   ${n>0?`<div class="cd" aria-label="Còn ${n} ngày"><b>${n}</b><span>ngày nữa</span></div>`:e.time?`<div class="cd"><b>${esc(leftText(evAt(e)-new Date()))}</b><span>nữa</span></div>`:`<div class="cd"><b>♥</b><span>Hôm nay</span></div>`}
   ${e.time?`<p class="hint">${esc(dm(e.date))} lúc <b>${esc(e.time)}</b></p>`:""}
   <p>${esc(c.text)}</p>${e.note?`<p class="msgtxt evnote">“${esc(e.note)}”</p>`:""}
-  <p class="hint">${esc(who)} đã thêm sự kiện này cho hai đứa.</p>
   ${musicHtml()}
   ${L.length>1?`<ul class="rwl" style="text-align:left;width:100%">${L.slice(1,4).map(x=>{const d=daysTo(today,x.date);return`<li><span>${d===0?"Hôm nay":"Còn "+d+" ngày"}${x.time?" · "+esc(x.time):""}</span> <b>${esc(x.title)}</b></li>`}).join("")}</ul>`:""}
   <div class="row"><button class="btn" id="evx" data-act="evclose">Háo hức quá!</button><button class="btn alt" data-act="evmsg">Nhắn lại</button></div></section></div>`;

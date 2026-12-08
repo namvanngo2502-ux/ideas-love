@@ -11,7 +11,7 @@ Web nhỏ cho hai người, có hai phần:
 
 ## Nhạc hằng ngày
 
-Dùng **iTunes Search API** của Apple: miễn phí, không cần khoá, có bản nghe thử 30 giây, giới hạn khoảng 20 lượt mỗi phút. Máy chủ (`api/ideas.js`, hàm `music`) gọi API này, lưu bộ nhớ đệm 12 giờ và chọn bài theo ngày nên hai người nghe cùng một bài. Theo điều khoản của Apple, bản nghe thử chỉ được phát trực tuyến (không tải về), phải ghi nguồn "iTunes" và nên dẫn link nghe đầy đủ, pop-up đã làm đủ ba điều này. Trình duyệt có thể chặn tự phát nhạc khi mở lại web đã lưu mã, lúc đó bấm nút "Phát nhạc". Nếu iTunes không trả về bài nào, pop-up vẫn hiện bình thường, không có nhạc.
+Dùng **iTunes Search API** của Apple: miễn phí, không cần khoá, có bản nghe thử 30 giây, giới hạn khoảng 20 lượt mỗi phút. Máy chủ (`api/ideas.js`, hàm `music`) gọi API này, lưu bộ nhớ đệm 12 giờ và chọn bài theo ngày nên hai người nghe cùng một bài. Theo điều khoản của Apple, bản nghe thử chỉ được phát trực tuyến (không tải về), phải ghi nguồn "iTunes" và nên dẫn link nghe đầy đủ. Pop-up hiện không còn dòng ghi nguồn theo yêu cầu của chủ dự án, hãy thêm lại nếu bạn công khai web. Trình duyệt có thể chặn tự phát nhạc khi mở lại web đã lưu mã, lúc đó bấm nút "Phát nhạc". Nếu iTunes không trả về bài nào, pop-up vẫn hiện bình thường, không có nhạc.
 
 ## Cấu trúc
 
