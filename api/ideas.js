@@ -271,7 +271,7 @@ const songCache = new Map(); // term -> { at, list }
 async function songs(term) {
   const hit = songCache.get(term);
   if (hit && Date.now() - hit.at < 12 * 36e5) return hit.list;
-  const url = "https://itunes.apple.com/search?media=music&entity=song&country=VN&limit=50&explicit=No&term=" + encodeURIComponent(term);
+  const url = "https://itunes.apple.com/search?media=music&entity=song&country=US&limit=50&explicit=No&term=" + encodeURIComponent(term);
   const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
   const j = await r.json();
   const seen = new Set(), list = [];
@@ -279,7 +279,8 @@ async function songs(term) {
     if (t.kind !== "song" || !t.trackName || !okUrl(t.previewUrl) || seen.has(t.trackId)) continue;
     seen.add(t.trackId);
     list.push({
-      id: t.trackId, name: String(t.trackName).slice(0, 80), artist: String(t.artistName || "").slice(0, 60),
+      id: t.trackId, genre: String(t.primaryGenreName || ""),
+       name: String(t.trackName).slice(0, 80), artist: String(t.artistName || "").slice(0, 60),
       preview: t.previewUrl,
       art: okUrl(t.artworkUrl100) ? t.artworkUrl100.replace("100x100", "300x300") : "",
       link: okUrl(t.trackViewUrl) ? t.trackViewUrl : "",
@@ -291,17 +292,20 @@ async function songs(term) {
   return list;
 }
 // Mỗi ngày một bài khác nhau theo chủ đề q; ít kết quả thì dùng chủ đề dự phòng f.
-async function music(q, f, day) {
+// Gu nhạc của Ngan: EDM / house Âu Mỹ (kho nhạc US). Mỗi ngày một thể loại để bài không lặp.
+const TASTES = ["house", "deep house", "progressive house", "future house", "tropical house", "edm", "dance pop"];
+const DANCE = /dance|electronic|house|edm|pop/i;
+async function music(theme, day) {
   const dayNo = Math.floor(Date.parse(day + "T00:00:00Z") / 864e5);
-  for (const term of [str(q, 50), str(f, 50)].filter(Boolean)) {
+  const taste = TASTES[dayNo % TASTES.length], th = str(theme, 20);
+  for (const term of [th && `${taste} ${th}`, taste, "edm"].filter(Boolean)) {
     let list = [];
-    try { list = await songs(term); } catch { /* thử chủ đề tiếp theo */ }
-    if (list.length >= 3) {
-      let h = 0; for (const c of term) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-      return { term, track: list[(dayNo + h) % list.length] };
-    }
+    try { list = await songs(term); } catch { /* thử cách tìm tiếp theo */ }
+    const dance = list.filter((x) => DANCE.test(x.genre));
+    if (dance.length >= 3) list = dance;
+    if (list.length >= 3) return { taste, term, track: list[dayNo % list.length] };
   }
-  return { term: null, track: null };
+  return { taste, term: null, track: null };
 }
 
 module.exports = async (req, res) => {
@@ -321,7 +325,7 @@ module.exports = async (req, res) => {
     }
     const today = todayLocal();
     const qs = req.query || {};
-    if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, qs.f, today));
+    if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, today));
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       await act(body, who, today);

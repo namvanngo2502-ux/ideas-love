@@ -310,14 +310,15 @@ function pickCat(e,status,level){
   return{cat:c[day%c.length],day};
 }
 // Lời đếm ngược sự kiện: n là số ngày còn lại (0 = hôm nay), mỗi mức có 3 câu để đổi theo ngày.
-// Chủ đề bài hát: [chủ đề chính, chủ đề dự phòng] theo sự kiện gần nhất, không có sự kiện thì nhạc tình yêu.
-function songTerms(e){
-  if(!e)return["nhạc tình yêu","tình ca"];
-  const t=e.title.trim();
-  if(/sinh nhật/i.test(t))return["chúc mừng sinh nhật","nhạc tình yêu"];
-  if(/kỷ niệm/i.test(t))return["kỷ niệm tình yêu","nhạc tình yêu"];
-  const c=t.replace(/^(chuyến đi|chuyến|đi|ngày|lễ|tiệc|buổi|hẹn hò|đám cưới)\s+/i,"").trim()||t;
-  return[c.slice(0,40),"nhạc tình yêu"];
+// Chủ đề (từ tiếng Anh ghép vào gu house/EDM) theo sự kiện gần nhất, không có sự kiện thì "love".
+function songTheme(e){
+  if(!e)return"love";
+  const t=e.title;
+  if(/sinh nhật/i.test(t))return"party";
+  if(/kỷ niệm|valentine|cưới|tỏ tình/i.test(t))return"love";
+  if(/đi |chuyến|du lịch|biển|đảo|đà lạt|sapa|phú quốc|nghỉ|picnic/i.test(t+" "))return"summer";
+  if(/noel|giáng sinh|tết|năm mới|countdown/i.test(t))return"night";
+  return"love";
 }
 // Số ms từ lúc `now` đến sự kiện (không có giờ thì tính đến 00:00 ngày đó).
 const evAt=e=>{const d=parse(e.date);if(e.time){const[h,m]=e.time.split(":").map(Number);d.setHours(h,m,0,0)}return d};
@@ -745,10 +746,10 @@ const playLabel=()=>player.paused?"▶ Phát nhạc":"❚❚ Tạm dừng";
 const stopSong=()=>{try{player.pause()}catch{}};
 // Mỗi lần vào chọn một bài theo chủ đề (sự kiện gần nhất hoặc nhạc tình yêu), mỗi ngày một bài khác nhau.
 async function loadSong(){
-  const[q,f]=songTerms(evList()[0]);songState="loading";song=null;
+  const q=songTheme(evList()[0]);songState="loading";song=null;
   try{
-    const j=await api(null,"?music=1&q="+encodeURIComponent(q)+"&f="+encodeURIComponent(f));
-    song=j.track||null;songTerm=j.term||"";songState=song?"ok":"none";
+    const j=await api(null,"?music=1&q="+encodeURIComponent(q));
+    song=j.track||null;songTerm=j.taste||"";songState=song?"ok":"none";
     if(song){player.src=song.preview;player.play().catch(()=>{})}
   }catch(e){if(e===401)return;songState="none"}
   if(showEv)render();
@@ -756,7 +757,7 @@ async function loadSong(){
 function musicHtml(){
   if(songState==="loading")return`<p class="hint">Đang chọn bài hát cho hôm nay…</p>`;
   if(!song)return songState==="none"?`<p class="hint">Hôm nay chưa tìm được bài hát phù hợp.</p>`:"";
-  return`<div class="song">${song.art?`<img src="${esc(song.art)}" alt="" width="64" height="64">`:""}<div class="sinfo"><b class="msgtxt">${esc(song.name)}</b><span class="msgtxt">${esc(song.artist)}</span><span class="hint">Chủ đề: ${esc(songTerm)}</span></div>
+  return`<div class="song">${song.art?`<img src="${esc(song.art)}" alt="" width="64" height="64">`:""}<div class="sinfo"><b class="msgtxt">${esc(song.name)}</b><span class="msgtxt">${esc(song.artist)}</span><span class="hint">Gu nhạc: ${esc(songTerm)}</span></div>
   <button class="btn sm" id="mplay" data-act="mplay" aria-pressed="${!player.paused}">${playLabel()}</button></div>`;
 }
 function evPopup(){
