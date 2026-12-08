@@ -7,6 +7,12 @@ Web nhỏ cho hai người, có hai phần:
 - **Lời nhắn:** hai người nhắn cho nhau (tối đa 300 ký tự), có câu gợi ý sẵn, có huy hiệu tin chưa đọc.
 - **Cài đặt:** đặt tên cho Người A và Người B, bật tự động chia sẻ check-in cho người kia theo dõi, chỉnh sửa toàn bộ câu hỏi và các mức trả lời.
 
+- **Pop-up khi vào:** mỗi lần nhập mã, web hiện pop-up đếm ngược sự kiện sắp tới (do người kia thêm trong Cài đặt, có thể kèm giờ) và phát một bài hát nghe thử mỗi ngày một bài, theo chủ đề sự kiện (không có sự kiện thì nhạc tình yêu).
+
+## Nhạc hằng ngày
+
+Dùng **iTunes Search API** của Apple: miễn phí, không cần khoá, có bản nghe thử 30 giây, giới hạn khoảng 20 lượt mỗi phút. Máy chủ (`api/ideas.js`, hàm `music`) gọi API này, lưu bộ nhớ đệm 12 giờ và chọn bài theo ngày nên hai người nghe cùng một bài. Theo điều khoản của Apple, bản nghe thử chỉ được phát trực tuyến (không tải về), phải ghi nguồn "iTunes" và nên dẫn link nghe đầy đủ, pop-up đã làm đủ ba điều này. Trình duyệt có thể chặn tự phát nhạc khi mở lại web đã lưu mã, lúc đó bấm nút "Phát nhạc". Nếu iTunes không trả về bài nào, pop-up vẫn hiện bình thường, không có nhạc.
+
 ## Cấu trúc
 
 | File | Vai trò |

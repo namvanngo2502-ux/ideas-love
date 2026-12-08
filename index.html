@@ -120,6 +120,10 @@ textarea{resize:vertical}
 .nd summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .nd textarea{margin-top:6px}
 .mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.dlg a{color:var(--berry);font-weight:700}
+.song{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:var(--surface2);border-radius:16px;padding:8px}
+.song img{border-radius:12px;flex:none}
+.sinfo{display:flex;flex-direction:column;min-width:0;flex:1;overflow-wrap:anywhere}
 .cd{display:flex;align-items:baseline;gap:8px;color:var(--berry)}
 .cd b{font:800 3.2rem/1 var(--f-display)}
 .cd span{font-weight:800}
@@ -306,6 +310,15 @@ function pickCat(e,status,level){
   return{cat:c[day%c.length],day};
 }
 // Lời đếm ngược sự kiện: n là số ngày còn lại (0 = hôm nay), mỗi mức có 3 câu để đổi theo ngày.
+// Chủ đề bài hát: [chủ đề chính, chủ đề dự phòng] theo sự kiện gần nhất, không có sự kiện thì nhạc tình yêu.
+function songTerms(e){
+  if(!e)return["nhạc tình yêu","tình ca"];
+  const t=e.title.trim();
+  if(/sinh nhật/i.test(t))return["chúc mừng sinh nhật","nhạc tình yêu"];
+  if(/kỷ niệm/i.test(t))return["kỷ niệm tình yêu","nhạc tình yêu"];
+  const c=t.replace(/^(chuyến đi|chuyến|đi|ngày|lễ|tiệc|buổi|hẹn hò|đám cưới)\s+/i,"").trim()||t;
+  return[c.slice(0,40),"nhạc tình yêu"];
+}
 // Số ms từ lúc `now` đến sự kiện (không có giờ thì tính đến 00:00 ngày đó).
 const evAt=e=>{const d=parse(e.date);if(e.time){const[h,m]=e.time.split(":").map(Number);d.setHours(h,m,0,0)}return d};
 const leftText=ms=>{const m=Math.max(0,Math.ceil(ms/6e4)),h=Math.floor(m/60);return h>0?`${h} giờ ${m%60} phút`:`${m} phút`};
@@ -725,9 +738,35 @@ function editorCard(){
 }
 // Sự kiện do người kia thêm, từ hôm nay trở đi, để hiện pop-up đếm ngược.
 const evList=()=>events.filter(e=>e.authorId!==uid&&e.date>=today&&(e.date>today||!e.time||evAt(e)>new Date())).sort((a,b)=>a.date+(a.time||"")<b.date+(b.time||"")?-1:1);
+const player=new Audio();player.preload="none";player.volume=.7;
+let song=null,songTerm="",songState="";
+const playLabel=()=>player.paused?"▶ Phát nhạc":"❚❚ Tạm dừng";
+["play","pause","ended"].forEach(t=>player.addEventListener(t,()=>{const b=$("mplay");if(b){b.textContent=playLabel();b.setAttribute("aria-pressed",String(!player.paused))}}));
+const stopSong=()=>{try{player.pause()}catch{}};
+// Mỗi lần vào chọn một bài theo chủ đề (sự kiện gần nhất hoặc nhạc tình yêu), mỗi ngày một bài khác nhau.
+async function loadSong(){
+  const[q,f]=songTerms(evList()[0]);songState="loading";song=null;
+  try{
+    const j=await api(null,"?music=1&q="+encodeURIComponent(q)+"&f="+encodeURIComponent(f));
+    song=j.track||null;songTerm=j.term||"";songState=song?"ok":"none";
+    if(song){player.src=song.preview;player.play().catch(()=>{})}
+  }catch(e){if(e===401)return;songState="none"}
+  if(showEv)render();
+}
+function musicHtml(){
+  if(songState==="loading")return`<p class="hint">Đang chọn bài hát cho hôm nay…</p>`;
+  if(!song)return songState==="none"?`<p class="hint">Hôm nay chưa tìm được bài hát phù hợp.</p>`:"";
+  return`<div class="song">${song.art?`<img src="${esc(song.art)}" alt="" width="64" height="64">`:""}<div class="sinfo"><b class="msgtxt">${esc(song.name)}</b><span class="msgtxt">${esc(song.artist)}</span><span class="hint">Chủ đề: ${esc(songTerm)}</span></div>
+  <button class="btn sm" id="mplay" data-act="mplay" aria-pressed="${!player.paused}">${playLabel()}</button></div>
+  <p class="hint">Bản nghe thử 30 giây, cung cấp bởi iTunes.${song.link?` <a href="${esc(song.link)}" target="_blank" rel="noopener">Nghe đầy đủ trên Apple Music</a>`:""}</p>`;
+}
 function evPopup(){
-  const L=evList();if(!L.length)return"";
-  const e=L[0],n=daysTo(today,e.date),c=evCopy(n,e.title),who=names[e.authorId]||"Người ấy";
+  const L=evList(),e=L[0];
+  if(!e)return`<div class="modal"><div class="bk" data-act="evclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="evh">${stickerSvg("yeu",88)}
+  <p class="eyebrow">Chào mừng trở lại</p><h2 id="evh">Bài hát của hôm nay</h2>
+  <p>Một giai điệu nhỏ cho ngày hôm nay của hai đứa.</p>${musicHtml()}
+  <div class="row"><button class="btn" id="evx" data-act="evclose">Vào thôi</button><button class="btn alt" data-act="evmsg">Nhắn cho người ấy</button></div></section></div>`;
+  const n=daysTo(today,e.date),c=evCopy(n,e.title),who=names[e.authorId]||"Người ấy";
   const st=n===0?"yeu":n===1?"hon":n<=7?"hen":"sao";
   return`<div class="modal"><div class="bk" data-act="evclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="evh">${stickerSvg(st,88)}
   <p class="eyebrow">${esc(c.kick)}</p><h2 id="evh">${esc(e.title)}</h2>
@@ -735,6 +774,7 @@ function evPopup(){
   ${e.time?`<p class="hint">${esc(dm(e.date))} lúc <b>${esc(e.time)}</b></p>`:""}
   <p>${esc(c.text)}</p>${e.note?`<p class="msgtxt evnote">“${esc(e.note)}”</p>`:""}
   <p class="hint">${esc(who)} đã thêm sự kiện này cho hai đứa.</p>
+  ${musicHtml()}
   ${L.length>1?`<ul class="rwl" style="text-align:left;width:100%">${L.slice(1,4).map(x=>{const d=daysTo(today,x.date);return`<li><span>${d===0?"Hôm nay":"Còn "+d+" ngày"}${x.time?" · "+esc(x.time):""}</span> <b>${esc(x.title)}</b></li>`}).join("")}</ul>`:""}
   <div class="row"><button class="btn" id="evx" data-act="evclose">Háo hức quá!</button><button class="btn alt" data-act="evmsg">Nhắn lại</button></div></section></div>`;
 }
@@ -764,8 +804,9 @@ app.addEventListener("focusin",e=>{if(/^fr[135]$/.test(e.target.id))giftT=e.targ
 app.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,i=+b.dataset.i;
-  if(a==="evclose"){showEv=false;evFocused=false;render()}
-  else if(a==="evmsg"){showEv=false;evFocused=false;mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
+  if(a==="mplay"){if(player.paused)player.play().catch(()=>{});else player.pause()}
+  else if(a==="evclose"){showEv=false;evFocused=false;stopSong();render()}
+  else if(a==="evmsg"){showEv=false;evFocused=false;stopSong();mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
   else if(a==="evadd"){
     const title=$("et").value.trim(),date=$("ed").value;
     if(!title||!date){err="Hãy nhập tên và chọn ngày cho sự kiện.";render();return}
@@ -821,15 +862,15 @@ function loginCard(){
   <button class="btn" data-act="login">Vào</button></div></section>`;
 }
 
-async function api(body){
-  const r=await fetch("/api/ideas",{method:body?"POST":"GET",headers:{"content-type":"application/json","x-code":code,"x-user":uid},body:body?JSON.stringify(body):undefined});
+async function api(body,qs){
+  const r=await fetch("/api/ideas"+(qs||""),{method:body?"POST":"GET",headers:{"content-type":"application/json","x-code":code,"x-user":uid},body:body?JSON.stringify(body):undefined});
   if(r.status===401){authed=false;ready=false;err="Mã chưa đúng.";try{localStorage.removeItem("hh")}catch{}throw 401}
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
   return j;
 }
 function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};ready=true;
-  if(!evChecked){evChecked=true;if(evList().length)showEv=true}
+  if(!evChecked){evChecked=true;showEv=true;loadSong()}
   return ch}
 async function load(silent){
   try{const ch=apply(await api());if(ch||!silent)render()}
@@ -864,7 +905,7 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="love";names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="love";names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
@@ -914,7 +955,7 @@ app.addEventListener("change",e=>{
   else if(t.id==="md"&&t.value&&t.value<=today){loadDraft(t.value);mmsg="";cdel=false;render(true)}
 });
 app.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&showEv){showEv=false;render();return}
+  if(e.key==="Escape"&&showEv){showEv=false;stopSong();render();return}
   if(e.key==="Escape"&&showCheer){showCheer=false;render();return}
   if(e.target.classList&&e.target.classList.contains("hit")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
   if(e.key!=="Enter")return;

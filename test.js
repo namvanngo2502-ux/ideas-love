@@ -4,7 +4,15 @@ const fs = require("fs");
 const path = require("path");
 
 const store = new Map();
+let itunesCalls = [];
+const song = (id, host = "audio-ssl.itunes.apple.com") => ({ kind: "song", trackId: id, trackName: "Bài " + id, artistName: "NS", previewUrl: `https://${host}/p${id}.m4a`, artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg", trackViewUrl: "https://music.apple.com/vn/song/" + id });
 global.fetch = async (_, o) => {
+  if (String(_).startsWith("https://itunes.apple.com/search")) {
+    const term = decodeURIComponent(new URL(_).searchParams.get("term"));
+    itunesCalls.push(term);
+    const results = term === "zzz" ? [] : [song(5), song(2), song(9), song(7), song(3, "evil.example.com"), { kind: "feature-movie", trackId: 1, trackName: "x", previewUrl: "https://a.apple.com/x" }];
+    return { json: async () => ({ results }) };
+  }
   const [c, , f, v] = JSON.parse(o.body);
   let result;
   if (c === "HGET") result = store.get(f) ?? null;
@@ -22,10 +30,10 @@ function load(env) {
   delete require.cache[require.resolve("./api/ideas.js")];
   const h = require("./api/ideas.js");
   store.clear();
-  return (method, code, who, body) =>
+  return (method, code, who, body, query) =>
     new Promise((resolve) => {
       const res = { setHeader() {}, status(s) { this.s = s; return this; }, json(j) { resolve({ s: this.s || 200, j }); } };
-      h({ method, headers: { "x-code": code, "x-user": who }, body }, res);
+      h({ method, headers: { "x-code": code, "x-user": who }, body, query }, res);
     });
 }
 const day = (n) => new Date(Date.now() + 7 * 36e5 + n * 864e5).toISOString().slice(0, 10);
@@ -133,6 +141,21 @@ async function secure() {
   assert.deepEqual([...stk.matchAll(/^ (\w+):\{l:/gm)].map((x) => x[1]), JSON.parse(fs.readFileSync(path.join(__dirname, "api/ideas.js"), "utf8").match(/const STICKERS = (\[.*?\]);/)[1]));
   assert.equal((await call("POST", "ma-b", "B", { action: "sendmsg", text: "x".repeat(400) })).j.messages.at(-1).text.length, 300);
 
+  // nhạc hằng ngày (iTunes Search API giả)
+  assert.equal((await call("GET", "sai", "A", undefined, { music: "1", q: "x" })).s, 401);
+  r = await call("GET", "ma-a", "A", undefined, { music: "1", q: "Đà Lạt", f: "nhạc tình yêu" });
+  assert.equal(r.s, 200);
+  assert.equal(r.j.term, "Đà Lạt");
+  assert.ok([2, 5, 7, 9].includes(r.j.track.id)); // bỏ bản có host lạ và mục không phải bài hát
+  assert.ok(r.j.track.art.includes("300x300") && r.j.track.preview.startsWith("https://"));
+  const again = await call("GET", "ma-b", "B", undefined, { music: "1", q: "Đà Lạt", f: "nhạc tình yêu" });
+  assert.equal(again.j.track.id, r.j.track.id, "hai người cùng nghe một bài trong ngày");
+  assert.equal(itunesCalls.filter((x) => x === "Đà Lạt").length, 1, "có bộ nhớ đệm");
+  r = await call("GET", "ma-a", "A", undefined, { music: "1", q: "zzz", f: "nhạc tình yêu" });
+  assert.equal(r.j.term, "nhạc tình yêu"); // chủ đề chính không có bài thì dùng dự phòng
+  r = await call("GET", "ma-a", "A", undefined, { music: "1", q: "zzz", f: "zzz" });
+  assert.equal(r.j.track, null);
+
   // sự kiện sắp tới: ai thêm thì người đó xoá
   const ev = { action: "addevent", title: "Đi Đà Lạt", date: day(10), note: "Anh đặt vé rồi" };
   assert.equal((await call("POST", "ma-b", "B", { ...ev, title: " " })).s, 400);
@@ -185,7 +208,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTerms,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -248,6 +271,11 @@ function uiTests(m) {
   assert.equal(m.cheer([mk(today, 2)], m.add(today, -1)), null);
   c = m.cheer([{ date: today, scores: { q1: 4 }, safety: "plan" }], today);
   assert.ok(c.flagged && m.cheerText(c).length === 1);
+  assert.deepEqual(m.songTerms(null), ["nhạc tình yêu", "tình ca"]);
+  assert.equal(m.songTerms({ title: "Chuyến đi Đà Lạt" })[0], "Đà Lạt");
+  assert.equal(m.songTerms({ title: "Sinh nhật Ngan" })[0], "chúc mừng sinh nhật");
+  assert.equal(m.songTerms({ title: "Kỷ niệm 1 năm" })[0], "kỷ niệm tình yêu");
+  assert.equal(m.songTerms({ title: "Đi" })[0], "Đi");
   // đếm ngược sự kiện
   assert.equal(m.daysTo("2026-12-07", "2026-12-17"), 10);
   assert.equal(m.leftText(3 * 36e5 + 20 * 6e4), "3 giờ 20 phút");

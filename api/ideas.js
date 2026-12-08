@@ -263,6 +263,47 @@ async function act(b, who, today) {
   throw bad(400, "Thao tác không hợp lệ.");
 }
 
+// ---- Nhạc hằng ngày: iTunes Search API (miễn phí, không cần khoá, bản nghe thử 30 giây, ~20 lượt/phút) ----
+// Gọi từ máy chủ để tránh CORS và có bộ nhớ đệm; chỉ nhận đường dẫn thuộc apple.com / mzstatic.com.
+const APPLE_HOST = /(^|\.)(apple\.com|mzstatic\.com)$/;
+const okUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" && APPLE_HOST.test(x.hostname); } catch { return false; } };
+const songCache = new Map(); // term -> { at, list }
+async function songs(term) {
+  const hit = songCache.get(term);
+  if (hit && Date.now() - hit.at < 12 * 36e5) return hit.list;
+  const url = "https://itunes.apple.com/search?media=music&entity=song&country=VN&limit=50&explicit=No&term=" + encodeURIComponent(term);
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  const j = await r.json();
+  const seen = new Set(), list = [];
+  for (const t of (j && j.results) || []) {
+    if (t.kind !== "song" || !t.trackName || !okUrl(t.previewUrl) || seen.has(t.trackId)) continue;
+    seen.add(t.trackId);
+    list.push({
+      id: t.trackId, name: String(t.trackName).slice(0, 80), artist: String(t.artistName || "").slice(0, 60),
+      preview: t.previewUrl,
+      art: okUrl(t.artworkUrl100) ? t.artworkUrl100.replace("100x100", "300x300") : "",
+      link: okUrl(t.trackViewUrl) ? t.trackViewUrl : "",
+    });
+  }
+  list.sort((p, q) => p.id - q.id); // thứ tự cố định để hai người cùng nghe một bài trong ngày
+  if (songCache.size > 50) songCache.clear();
+  songCache.set(term, { at: Date.now(), list });
+  return list;
+}
+// Mỗi ngày một bài khác nhau theo chủ đề q; ít kết quả thì dùng chủ đề dự phòng f.
+async function music(q, f, day) {
+  const dayNo = Math.floor(Date.parse(day + "T00:00:00Z") / 864e5);
+  for (const term of [str(q, 50), str(f, 50)].filter(Boolean)) {
+    let list = [];
+    try { list = await songs(term); } catch { /* thử chủ đề tiếp theo */ }
+    if (list.length >= 3) {
+      let h = 0; for (const c of term) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return { term, track: list[(dayNo + h) % list.length] };
+    }
+  }
+  return { term: null, track: null };
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -279,6 +320,8 @@ module.exports = async (req, res) => {
       return res.status(401).json({ error: "Mã chưa đúng." });
     }
     const today = todayLocal();
+    const qs = req.query || {};
+    if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, qs.f, today));
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       await act(body, who, today);
