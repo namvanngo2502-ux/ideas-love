@@ -149,9 +149,13 @@ async function secure() {
   assert.ok(itunesCalls[0].endsWith(" summer") && itunesCalls[0].startsWith(r.j.taste));
   assert.ok([2, 5, 7, 9].includes(r.j.track.id)); // bỏ bản có host lạ, mục không phải bài hát và thể loại không hợp gu
   assert.ok(r.j.track.art.includes("300x300") && r.j.track.preview.startsWith("https://"));
-  const again = await call("GET", "ma-b", "B", undefined, { music: "1", q: "summer" });
-  assert.equal(again.j.track.id, r.j.track.id, "hai người cùng nghe một bài trong ngày");
-  assert.equal(itunesCalls.filter((x) => x.endsWith(" summer")).length, 1, "có bộ nhớ đệm");
+  const sg1 = await call("GET", "ma-b", "B", undefined, { music: "1", q: "summer", s: "0" });
+  const sg2 = await call("GET", "ma-b", "B", undefined, { music: "1", q: "summer", s: "0" });
+  assert.equal(sg1.j.track.id, sg2.j.track.id, "cùng số ngẫu nhiên thì cùng bài");
+  const ids = new Set();
+  for (let s = 0; s < 14; s++) ids.add((await call("GET", "ma-a", "A", undefined, { music: "1", q: "summer", s: String(s) })).j.track.id);
+  assert.ok(ids.size > 1, "mỗi lần truy cập (số ngẫu nhiên khác) ra bài khác");
+  assert.ok(itunesCalls.filter((x) => x.endsWith(" summer")).length <= 7, "có bộ nhớ đệm");
   r = await call("GET", "ma-a", "A", undefined, { music: "1", q: "zzz" });
   assert.equal(r.j.term, r.j.taste); // ghép chủ đề không có bài thì tìm theo gu nhạc
   assert.ok(r.j.track);

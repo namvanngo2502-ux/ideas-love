@@ -773,11 +773,11 @@ let song=null,songTerm="",songState="";
 const playLabel=()=>player.paused?"▶ Phát nhạc":"❚❚ Tạm dừng";
 ["play","pause","ended"].forEach(t=>player.addEventListener(t,()=>{const b=$("mplay");if(b){b.textContent=playLabel();b.setAttribute("aria-pressed",String(!player.paused))}}));
 const stopSong=()=>{try{player.pause()}catch{}};
-// Mỗi lần vào chọn một bài theo chủ đề (sự kiện gần nhất hoặc nhạc tình yêu), mỗi ngày một bài khác nhau.
+// Mỗi lần vào chọn một bài theo chủ đề (sự kiện gần nhất hoặc nhạc tình yêu), mỗi lần vào một bài khác nhau.
 async function loadSong(){
   const q=songTheme(evList()[0]);songState="loading";song=null;
   try{
-    const j=await api(null,"?music=1&q="+encodeURIComponent(q));
+    const j=await api(null,"?music=1&s="+Math.floor(Math.random()*1e6)+"&q="+encodeURIComponent(q));
     song=j.track||null;songTerm=j.taste||"";songState=song?"ok":"none";
     if(song){player.src=song.preview;player.play().catch(()=>{})}
   }catch(e){if(e===401)return;songState="none"}
@@ -793,7 +793,7 @@ function evPopup(){
   const L=evList(),e=L[0];
   if(!e)return`<div class="modal"><div class="bk" data-act="evclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="evh">${stickerSvg("yeu",88)}
   <p class="eyebrow">Chào mừng trở lại</p><h2 id="evh">Bài hát của hôm nay</h2>
-  <p>Một giai điệu nhỏ cho ngày hôm nay của hai đứa.</p>${musicHtml()}
+  <p>Một giai điệu nhỏ cho lần ghé thăm này của hai đứa.</p>${musicHtml()}
   <div class="row"><button class="btn" id="evx" data-act="evclose">Vào thôi</button><button class="btn alt" data-act="evmsg">Nhắn cho người ấy</button></div></section></div>`;
   const n=daysTo(today,e.date),c=evCopy(n,e.title);
   const st=n===0?"yeu":n===1?"hon":n<=7?"hen":"sao";

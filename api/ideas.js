@@ -329,12 +329,12 @@ async function songs(term) {
   songCache.set(term, { at: Date.now(), list });
   return list;
 }
-// Mỗi ngày một bài khác nhau theo chủ đề q; ít kết quả thì dùng chủ đề dự phòng f.
+// Mỗi lần truy cập một bài khác nhau theo chủ đề q; ít kết quả thì dùng chủ đề dự phòng f.
 // Gu nhạc của Ngan: EDM / house Âu Mỹ (kho nhạc US). Mỗi ngày một thể loại để bài không lặp.
 const TASTES = ["house", "deep house", "progressive house", "future house", "tropical house", "edm", "dance pop"];
 const DANCE = /dance|electronic|house|edm|pop/i;
-async function music(theme, day) {
-  const dayNo = Math.floor(Date.parse(day + "T00:00:00Z") / 864e5);
+async function music(theme, seed) {
+  const dayNo = Number.isInteger(seed) && seed >= 0 ? seed : 0; // mỗi lần truy cập client gửi một số ngẫu nhiên
   const taste = TASTES[dayNo % TASTES.length], th = str(theme, 20);
   for (const term of [th && `${taste} ${th}`, taste, "edm"].filter(Boolean)) {
     let list = [];
@@ -363,7 +363,7 @@ module.exports = async (req, res) => {
     }
     const today = todayLocal();
     const qs = req.query || {};
-    if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, today));
+    if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, parseInt(qs.s, 10)));
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
       await act(body, who, today);
