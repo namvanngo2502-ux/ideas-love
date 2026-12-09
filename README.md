@@ -63,6 +63,14 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 - Câu an toàn không được tính vào chỉ số cải thiện. Khi ai đó chọn "có suy nghĩ thoáng qua", "lặp lại" hoặc "có ý định hoặc kế hoạch", web hiện ngay thông tin hỗ trợ: 115 (cấp cứu), Ngày Mai 096 306 1414, HOPE 0865 044 400. Giờ hoạt động của các đường dây có thể thay đổi, hãy kiểm tra lại định kỳ và sửa trong `index.html` (hằng `LINES`) nếu cần.
 - Công cụ này giúp hai người quan sát và trao đổi. Nó không chẩn đoán và không thay thế bác sĩ hay chuyên gia sức khỏe tâm thần.
 
+## Nhật ký khuyết điểm (tab Nhật ký)
+
+- Mỗi người ghi lỗi của mình: mô tả, nhóm, tần suất lặp lại, mức độ lỗi, bài học rút ra và trạng thái (chưa khắc phục, đang sửa, đã khắc phục).
+- **Riêng tư tuyệt đối**: server chỉ trả nhật ký cho đúng người viết, người kia không thấy. Cũng cần `CODE_A` và `CODE_B` riêng như tab Tâm trạng.
+- Điểm mỗi lỗi = (tần suất + 1) × (mức độ + 1), điểm cả ngày = tổng × 4, tối đa 100. Thấp hơn là tốt hơn.
+- Ngày không ghi gì **không** được tính là ngày tốt. Nếu thật sự không mắc lỗi, bấm "Hôm nay không mắc lỗi" để ngày đó được tính là 0 điểm.
+- So sánh tuần này với tuần trước chỉ hiện khi mỗi tuần có ít nhất 3 ngày đã ghi. Chênh từ 10 điểm trở lên mới tính là cải thiện hoặc nặng hơn.
+
 ## Cách tính chỉ số
 
 - Mọi câu thang điểm đều xếp từ tiêu cực (mức 0) đến tích cực (mức 4), nên điểm càng cao càng tốt. Khi chỉnh câu hỏi hãy giữ đúng thứ tự này, nếu không chỉ số sẽ sai.

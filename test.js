@@ -156,6 +156,30 @@ async function secure() {
   assert.equal(r.j.term, r.j.taste); // ghép chủ đề không có bài thì tìm theo gu nhạc
   assert.ok(r.j.track);
 
+  // nhật ký khuyết điểm: riêng tư theo từng người
+  const fl = { action: "addflaw", date: T, title: "Nói lớn tiếng", cat: "cx", freq: 2, sev: 3, lesson: "Hít thở trước", status: "open" };
+  assert.equal((await call("POST", "ma-b", "B", { ...fl, title: " " })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...fl, freq: 5 })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...fl, sev: "2" })).s, 400);
+  assert.equal((await call("POST", "ma-b", "B", { ...fl, date: day(1) })).s, 400);
+  r = await call("POST", "ma-b", "B", { ...fl, cat: "hack", status: "zzz" });
+  assert.equal(r.s, 200);
+  assert.equal(r.j.flaws.length, 1);
+  assert.deepEqual([r.j.flaws[0].cat, r.j.flaws[0].status], ["kh", "open"]); // giá trị lạ về mặc định
+  assert.equal((await call("GET", "ma-a", "A")).j.flaws.length, 0, "A không thấy nhật ký của B");
+  const fid = r.j.flaws[0].id;
+  assert.equal((await call("POST", "ma-a", "A", { action: "editflaw", id: fid, status: "fixed" })).s, 404);
+  assert.equal((await call("POST", "ma-a", "A", { action: "delflaw", id: fid })).s, 404);
+  r = await call("POST", "ma-b", "B", { action: "editflaw", id: fid, status: "fixed", lesson: "Dừng 5 giây", sev: 9 });
+  assert.deepEqual([r.j.flaws[0].status, r.j.flaws[0].lesson, r.j.flaws[0].sev], ["fixed", "Dừng 5 giây", 3]); // sev lạ giữ nguyên
+  await call("POST", "ma-b", "B", { action: "cleanday", date: day(-1) });
+  r = await call("POST", "ma-b", "B", { action: "cleanday", date: day(-1) });
+  assert.equal(r.j.flaws.filter((f) => f.clean).length, 1, "mỗi ngày chỉ một dấu không mắc lỗi");
+  assert.equal((await call("POST", "ma-b", "B", { action: "editflaw", id: r.j.flaws.find((f) => f.clean).id, status: "fixed" })).s, 400);
+  r = await call("POST", "ma-b", "B", { action: "delflaw", id: fid });
+  assert.equal(r.j.flaws.length, 1);
+  await call("POST", "ma-b", "B", { action: "delflaw", id: r.j.flaws[0].id });
+
   // sự kiện sắp tới: ai thêm thì người đó xoá
   const ev = { action: "addevent", title: "Đi Đà Lạt", date: day(10), note: "Anh đặt vé rồi" };
   assert.equal((await call("POST", "ma-b", "B", { ...ev, title: " " })).s, 400);
@@ -208,7 +232,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -276,6 +300,21 @@ function uiTests(m) {
   assert.equal(m.songTheme({ title: "Sinh nhật Ngan" }), "party");
   assert.equal(m.songTheme({ title: "Kỷ niệm 1 năm" }), "love");
   assert.equal(m.songTheme({ title: "Xem phim" }), "love");
+  // nhật ký khuyết điểm
+  const F = (date, freq, sev, extra = {}) => ({ date, freq, sev, cat: "cx", status: "open", ...extra });
+  let fd = m.flawDays([F(today, 4, 4), F(today, 0, 0), { date: m.add(today, -1), clean: true }, F(m.add(today, -2), 1, 1)]);
+  assert.deepEqual(fd.map((x) => [x.date, x.v, x.n]), [[m.add(today, -2), 16, 1], [m.add(today, -1), 0, 0], [today, 100, 2]]); // tối đa 100
+  const wk = (cur, prev) => [...[0, 1, 2].map((i) => F(m.add(today, -i), ...cur)), ...[7, 8, 9].map((i) => F(m.add(today, -i), ...prev))];
+  let fw = m.flawWeekly(wk([0, 0], [3, 3]), today);
+  assert.ok(fw.ok && fw.status === "up" && fw.delta < 0);
+  assert.equal(m.flawWeekly(wk([3, 3], [0, 0]), today).status, "down");
+  assert.equal(m.flawWeekly(wk([1, 1], [1, 1]), today).status, "same");
+  assert.equal(m.flawWeekly([F(today, 0, 0), F(m.add(today, -8), 0, 0)], today).status, "na"); // chưa đủ 3 ngày mỗi tuần
+  const fst = m.flawStats([F(today, 1, 1, { status: "fixed" }), F(today, 1, 1, { cat: "gt", status: "fixing" }), F(today, 1, 1), { date: today, clean: true }, F(m.add(today, -40), 1, 1)], today);
+  assert.deepEqual([fst.total, fst.fixed, fst.fixing, fst.cats[0]], [4, 1, 1, ["cx", 2]]);
+  const apiSrc = fs.readFileSync(path.join(__dirname, "api/ideas.js"), "utf8");
+  assert.deepEqual(JSON.parse(apiSrc.match(/FCATS = (\[.*?\]), FSTATS/)[1]), m.FCAT.map((x) => x[0]));
+  assert.deepEqual(JSON.parse(apiSrc.match(/FSTATS = (\[.*?\]);/)[1]), m.FSTAT.map((x) => x[0]));
   // đếm ngược sự kiện
   assert.equal(m.daysTo("2026-12-07", "2026-12-17"), 10);
   assert.equal(m.leftText(3 * 36e5 + 20 * 6e4), "3 giờ 20 phút");

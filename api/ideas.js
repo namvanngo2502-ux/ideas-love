@@ -53,7 +53,7 @@ const get = async (id) => {
 const put = (x) => redis("HSET", KEY, x.id, JSON.stringify(x));
 async function all() {
   const a = (await redis("HGETALL", KEY)) || [];
-  const ideas = [], checkins = [], prefs = {}, messages = [], events = [];
+  const ideas = [], checkins = [], prefs = {}, messages = [], events = [], flaws = [];
   let cfg = { names: {}, items: null };
   for (let i = 0; i < a.length; i += 2) {
     const k = a[i], o = JSON.parse(a[i + 1]);
@@ -61,12 +61,14 @@ async function all() {
     else if (k.startsWith("pref:")) prefs[k.slice(5)] = o;
     else if (k.startsWith("msg:")) messages.push(o);
     else if (k.startsWith("ev:")) events.push(o);
+    else if (k.startsWith("fl:")) flaws.push(o);
     else (k.startsWith("ci:") ? checkins : ideas).push(o);
   }
   ideas.sort((p, q) => p.createdAt - q.createdAt);
   messages.sort((p, q) => p.createdAt - q.createdAt);
   events.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.createdAt - q.createdAt));
-  return { ideas, checkins, cfg, prefs, messages, events };
+  flaws.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.createdAt - q.createdAt));
+  return { ideas, checkins, cfg, prefs, messages, events, flaws };
 }
 // cfg: { names: {A, B}, items: null (dùng câu hỏi mặc định trong index.html) | danh sách câu hỏi đã chỉnh }
 const getCfg = async () => {
@@ -114,6 +116,8 @@ function cleanItems(items) {
 // Phần thưởng giảm dần theo số gợi ý đã mở: 1 gợi ý = mức 0 (lớn nhất), 2-3 gợi ý = mức 1, 4-5 gợi ý = mức 2.
 // Sự kiện đã qua quá 7 ngày thì không trả về nữa.
 const add7 = (d) => new Date(Date.parse(d + "T00:00:00Z") - 7 * 864e5).toISOString().slice(0, 10);
+// Mã nhóm lỗi và trạng thái khắc phục, khớp với FCAT/FSTAT trong index.html (test.js kiểm tra).
+const FCATS = ["cx", "gt", "tg", "qt", "cv", "sk", "kh"], FSTATS = ["open", "fixing", "fixed"];
 const tierOf = (n) => (n <= 1 ? 0 : n <= 3 ? 1 : 2);
 const DEFAULT_REWARDS = ["Massage vai 10 phút", "Một cái ôm thật chặt", "Một nụ hôn lên má"];
 const prizeOf = (x) => (Array.isArray(x.rewards) ? x.rewards[tierOf(x.revealed)] : x.reward);
@@ -175,6 +179,40 @@ async function act(b, who, today) {
     const cfg = await getCfg();
     cfg.names = { A: str(b.A, 20), B: str(b.B, 20) };
     return putCfg(cfg);
+  }
+  // Nhật ký khuyết điểm: riêng tư, chỉ người viết thấy và sửa.
+  if (a === "addflaw" || a === "cleanday") {
+    const date = str(b.date, 10);
+    if (!validDate(date) || date > today) throw bad(400, "Ngày không hợp lệ (không được ở tương lai).");
+    const { flaws } = await all();
+    const mine = flaws.filter((f) => f.who === who);
+    if (mine.length >= 500) throw bad(400, "Nhật ký đã đầy, hãy xoá bớt mục cũ.");
+    const createdAt = Date.now(), id = `fl:${createdAt}${Math.random().toString(36).slice(2, 5)}:${who}`;
+    if (a === "cleanday") {
+      if (mine.some((f) => f.date === date && f.clean)) return;
+      return redis("HSET", KEY, id, JSON.stringify({ id, who, date, clean: true, createdAt }));
+    }
+    const title = str(b.title, 100), lvl = (v) => (Number.isInteger(v) && v >= 0 && v <= 4 ? v : null);
+    if (!title) throw bad(400, "Hãy mô tả lỗi.");
+    if (lvl(b.freq) === null || lvl(b.sev) === null) throw bad(400, "Hãy chọn tần suất và mức độ.");
+    return redis("HSET", KEY, id, JSON.stringify({
+      id, who, date, title, freq: b.freq, sev: b.sev,
+      cat: FCATS.includes(b.cat) ? b.cat : "kh", lesson: str(b.lesson, 300),
+      status: FSTATS.includes(b.status) ? b.status : "open", createdAt,
+    }));
+  }
+  if (a === "editflaw" || a === "delflaw") {
+    const { flaws } = await all();
+    const f = flaws.find((x) => x.id === b.id);
+    if (!f || f.who !== who) throw bad(404, "Không tìm thấy mục nhật ký.");
+    if (a === "delflaw") return redis("HDEL", KEY, f.id);
+    if (f.clean) throw bad(400, "Mục này không có gì để sửa.");
+    const lvl = (v, o) => (Number.isInteger(v) && v >= 0 && v <= 4 ? v : o);
+    return redis("HSET", KEY, f.id, JSON.stringify({
+      ...f, freq: lvl(b.freq, f.freq), sev: lvl(b.sev, f.sev),
+      lesson: typeof b.lesson === "string" ? str(b.lesson, 300) : f.lesson,
+      status: FSTATS.includes(b.status) ? b.status : f.status,
+    }));
   }
   if (a === "addevent") {
     const title = str(b.title, 60), date = str(b.date, 10);
@@ -332,11 +370,12 @@ module.exports = async (req, res) => {
     } else if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const { ideas, checkins, cfg, prefs, messages, events } = await all();
+    const { ideas, checkins, cfg, prefs, messages, events, flaws } = await all();
     res.status(200).json({
       who, secure: SECURE,
       messages: messages.filter((m) => m.from === who || m.to === who).slice(-60),
       events: events.filter((e) => e.date >= add7(today)),
+      flaws: flaws.filter((f) => f.who === who),
       cfg: { names: cfg.names || {}, items: cfg.items || null },
       pref: prefs[who] || {},
       ideas: ideas.map((x) => view(x, who, today)),
