@@ -367,6 +367,18 @@ const getJson = async (url) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
   return r.json();
 };
+// OpenWeatherMap chỉ trả thang 1..5 và nồng độ (µg/m³), nên đổi PM2.5 sang AQI thang US (EPA) để cùng thang với nguồn khác.
+const PM25 = [[12, 0, 50], [35.4, 51, 100], [55.4, 101, 150], [150.4, 151, 200], [250.4, 201, 300], [350.4, 301, 400], [500.4, 401, 500]];
+function usAqiPm25(c) {
+  if (!Number.isFinite(c) || c < 0) return null;
+  c = Math.floor(c * 10) / 10;
+  let lo = 0;
+  for (const [hi, a0, a1] of PM25) {
+    if (c <= hi) return Math.round(a0 + ((a1 - a0) * (c - lo)) / (hi - lo));
+    lo = hi + 0.1;
+  }
+  return 500;
+}
 async function airOf(loc) {
   const key = process.env.IQAIR_KEY;
   if (key) {
@@ -374,6 +386,14 @@ async function airOf(loc) {
       const j = await getJson(`https://api.airvisual.com/v2/nearest_city?lat=${loc.lat}&lon=${loc.lon}&key=${encodeURIComponent(key)}`);
       const p = j && j.status === "success" && j.data.current.pollution;
       if (p && Number.isFinite(p.aqius)) return { v: p.aqius, main: String(p.mainus || ""), src: "IQAir" };
+    } catch { /* dùng nguồn dự phòng */ }
+  }
+  const owm = process.env.OPENWEATHER_KEY;
+  if (owm) {
+    try {
+      const j = await getJson(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${loc.lat}&lon=${loc.lon}&appid=${encodeURIComponent(owm)}`);
+      const v = usAqiPm25(j && j.list && j.list[0] && j.list[0].components && j.list[0].components.pm2_5);
+      if (v !== null) return { v, main: "p2", src: "OpenWeatherMap" };
     } catch { /* dùng nguồn dự phòng */ }
   }
   const j = await getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=us_aqi`);

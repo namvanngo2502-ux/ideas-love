@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const store = new Map();
-let itunesCalls = [], wxCalls = [], aqCalls = [], iqFail = false;
+let itunesCalls = [], wxCalls = [], aqCalls = [], iqFail = false, owmPm = 35.4;
 const song = (id, host = "audio-ssl.itunes.apple.com", genre = "Dance") => ({ kind: "song", primaryGenreName: genre, trackId: id, trackName: "Bài " + id, artistName: "NS", previewUrl: `https://${host}/p${id}.m4a`, artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg", trackViewUrl: "https://music.apple.com/vn/song/" + id });
 global.fetch = async (_, o) => {
   if (String(_).startsWith("https://itunes.apple.com/search")) {
@@ -19,6 +19,7 @@ global.fetch = async (_, o) => {
     return { json: async () => ({ results: q.includes("zzz") ? undefined : [{ name: "Hà Nội", admin1: "Hà Nội", country: "Việt Nam", latitude: 21.0245, longitude: 105.84117 }] }) };
   }
   if (u.startsWith("https://api.open-meteo.com/")) { wxCalls.push(u); return { json: async () => ({ current: { time: "2026-12-10T13:45", temperature_2m: 22.4, apparent_temperature: 23, relative_humidity_2m: 70, weather_code: 3, is_day: 1, wind_speed_10m: 9 }, daily: { temperature_2m_max: [25], temperature_2m_min: [18], precipitation_probability_max: [30] } }) }; }
+  if (u.startsWith("https://api.openweathermap.org/")) { aqCalls.push(u); return { json: async () => ({ list: [{ main: { aqi: 3 }, components: { pm2_5: owmPm } }] }) }; }
   if (u.startsWith("https://api.airvisual.com/")) { aqCalls.push(u); return { json: async () => (iqFail ? { status: "fail" } : { status: "success", data: { current: { pollution: { aqius: 87, mainus: "p2" } } } }) }; }
   if (u.startsWith("https://air-quality-api.open-meteo.com/")) { aqCalls.push(u); return { json: async () => ({ current: { us_aqi: 42 } }) }; }
   const [c, , f, v] = JSON.parse(o.body);
@@ -189,6 +190,16 @@ async function secure() {
   c2 = load({ CODE_A: "ma-a", CODE_B: "ma-b" }); iqFail = true;
   await c2("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
   assert.equal((await c2("GET", "ma-a", "A", undefined, { weather: "1" })).j.air.src, "Open-Meteo");
+  // IQAir lỗi nhưng có OPENWEATHER_KEY: đổi PM2.5 sang AQI thang US
+  process.env.OPENWEATHER_KEY = "o";
+  for (const [pm, aqi] of [[35.4, 100], [12, 50], [0, 0], [55.5, 151], [900, 500]]) {
+    owmPm = pm; c2 = load({ CODE_A: "ma-a", CODE_B: "ma-b" });
+    await c2("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
+    const air = (await c2("GET", "ma-a", "A", undefined, { weather: "1" })).j.air;
+    assert.deepEqual([air.v, air.src], [aqi, "OpenWeatherMap"], "PM2.5 " + pm);
+  }
+  assert.ok(aqCalls.some((x) => x.includes("appid=o")));
+  delete process.env.OPENWEATHER_KEY;
   iqFail = false; delete process.env.IQAIR_KEY;
   await call("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
   assert.equal((await call("POST", "ma-a", "A", { action: "clearloc" })).j.loc, null);

@@ -66,7 +66,7 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 ## Thời tiết và chất lượng không khí
 
 - Mỗi người vào **Cài đặt → Vị trí thời tiết**, nhập tên thành phố. Thẻ thời tiết hiện ở đầu mọi tab: nhiệt độ, độ ẩm, khả năng mưa, giờ địa phương của nơi đó và chỉ số AQI. Tự làm mới mỗi 15 phút khi đang mở web.
-- Thời tiết và tìm địa điểm dùng **Open-Meteo** (miễn phí, không cần khoá). AQI dùng **IQAir AirVisual**: tạo khoá miễn phí (gói Community) rồi thêm biến môi trường `IQAIR_KEY` trên Vercel và Redeploy. Không có khoá hoặc IQAir lỗi thì web tự dùng AQI của Open-Meteo.
+- Thời tiết và tìm địa điểm dùng **Open-Meteo** (miễn phí, không cần khoá). AQI dùng **IQAir AirVisual**: tạo khoá miễn phí (gói Community) rồi thêm biến môi trường `IQAIR_KEY` trên Vercel và Redeploy. Có thể thêm nguồn thứ hai là **OpenWeatherMap** (Air Pollution API, gói miễn phí): thêm biến `OPENWEATHER_KEY`. Vì OpenWeatherMap chỉ trả thang 1 đến 5 kèm nồng độ bụi, web đổi PM2.5 sang AQI thang US để cùng thang với nguồn khác. Thứ tự ưu tiên: IQAir, OpenWeatherMap, Open-Meteo. Nguồn nào thiếu khoá hoặc lỗi thì tự chuyển sang nguồn kế tiếp, tên nguồn đang dùng hiện khi rê chuột vào chỉ số AQI.
 - Máy chủ lưu bộ nhớ đệm 15 phút theo toạ độ để không vượt giới hạn lượt gọi của gói miễn phí.
 - Vị trí chỉ là tên thành phố và toạ độ làm tròn, mỗi người một vị trí riêng, bỏ vị trí bất cứ lúc nào trong Cài đặt.
 
