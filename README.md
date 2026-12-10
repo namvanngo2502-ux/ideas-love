@@ -2,6 +2,7 @@
 
 Web nhỏ cho hai người, có hai phần:
 
+- **Tổng quan:** trang mở đầu sau khi đăng nhập, gom kết quả của các tab vào một chỗ (đề đang chờ đoán, sao và quà, check-in của hai người kèm so sánh tuần, nhật ký của riêng bạn, tin chưa đọc, sự kiện sắp tới). Mỗi thẻ có nút Mở để vào tab chi tiết. Trang chỉ dùng dữ liệu mà bạn vốn được xem, nên nhật ký của người kia và check-in chưa được chia sẻ không hiện ở đây.
 - **Hẹn hò:** mỗi người ra đề hẹn hò theo từng ngày trong tuần, web tự sinh 5 gợi ý, người kia mở dần từng gợi ý để đoán. Đoán càng sớm càng nhiều sao, đoán trúng thì nhận phần thưởng.
 - **Tâm trạng:** phiếu check-in mỗi ngày, gồm lo lắng, suy nghĩ lặp lại, tập trung, hứng thú với từng sở thích (nghe nhạc, xem phim, mua sắm, đi dạo, du lịch, gọi cho gia đình), hứng thú với dự định sắp tới, năng lượng, giấc ngủ, ăn uống, thèm ăn, cơ thể, yếu tố kích hoạt (chọn nhiều), cảm giác được lắng nghe và câu an toàn. Web vẽ biểu đồ 30 ngày, so sánh 7 ngày gần nhất với 7 ngày trước, và gửi lời động viên kèm mức thay đổi so với lần check-in trước.
 - **Lời nhắn:** hai người nhắn cho nhau (tối đa 300 ký tự), có câu gợi ý sẵn, có huy hiệu tin chưa đọc.

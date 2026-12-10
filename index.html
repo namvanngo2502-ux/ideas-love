@@ -100,6 +100,8 @@ input[type=radio],input[type=checkbox]{width:auto;padding:0;border:0;margin:3px 
 textarea{resize:vertical}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabs.t6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs.t6 .tab{padding-left:.1rem;padding-right:.1rem;font-size:.72rem}
 .tabs.t5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tabs.t5 .tab{padding-left:.2rem;padding-right:.2rem;font-size:.78rem}
 .fbar{display:flex;align-items:center;gap:8px}
@@ -107,6 +109,7 @@ textarea{resize:vertical}
 .tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tabs.t4 .tab{padding-left:.3rem;padding-right:.3rem;font-size:.85rem}
 .bdg{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;padding:0 .3em;border-radius:999px;background:var(--berry);color:#fff;font-size:.72rem;font-weight:800}
+.ovl{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:6px}.spark{width:100%;max-width:240px;height:36px}.ov p{margin:0}
 .wx{display:flex;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
 .wx p{margin:0}.wxi{font-size:28px;line-height:1}.wxm{flex:1;min-width:0}
 .aqi{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--lav-bg);border-left:6px solid #3aa76d;white-space:nowrap}
@@ -401,7 +404,7 @@ const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -509,6 +512,7 @@ function view(){
   let h=head();
   if(!authed)return h+loginCard();
   h+=modeTabs()+bannerHtml()+wxHtml();
+  if(mode==="home")return h+(ready?homeView():msg("Đang mở…",""));
   if(mode==="msg")return h+(ready?msgView():msg("Đang mở…",""));
   if(mode==="diary")return h+(ready?diaryView():msg("Đang mở…",""));
   if(mode==="set")return h+(ready?settingsView():msg("Đang mở…",""));
@@ -543,7 +547,52 @@ const unread=()=>msgs.filter(m=>m.to===uid&&!m.read);
 const pname=()=>names[uid==="A"?"B":"A"]||"người ấy";
 const who=u=>names[u]||("Người "+u);
 const modeTabs=()=>{const n=unread().length,t=(m,l)=>`<button class="tab" role="tab" data-act="mode" data-m="${m}" aria-selected="${mode===m}">${l}</button>`;
-  return`<div class="tabs t5" role="tablist">${t("love","Hẹn hò")}${t("mood","Tâm trạng")}${t("diary","Nhật ký")}${t("msg","Nhắn"+(n?` <span class="bdg">${n}</span>`:""))}${t("set","Cài đặt")}</div>`};
+  return`<div class="tabs t6" role="tablist">${t("home","Tổng quan")}${t("love","Hẹn hò")}${t("mood","Tâm trạng")}${t("diary","Nhật ký")}${t("msg","Nhắn"+(n?` <span class="bdg">${n}</span>`:""))}${t("set","Cài đặt")}</div>`};
+// Trang tổng quan: gom kết quả của các tab vào một chỗ, mỗi thẻ có nút mở tab tương ứng.
+function spark(v,low){
+  if(v.length<2)return"";
+  const mx=Math.max(...v,1),mn=Math.min(...v,0),W=120,H=32,s=Math.max(mx-mn,1);
+  const pts=v.map((y,i)=>`${(i/(v.length-1)*W).toFixed(1)},${(H-2-(y-mn)/s*(H-4)).toFixed(1)}`).join(" ");
+  return`<svg class="spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ nhỏ ${v.length} ngày gần nhất, ${low?"càng thấp càng tốt":"càng cao càng tốt"}"><polyline points="${pts}" fill="none" stroke="var(--accent,#e8456f)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function ovCard(eye,title,m,body){
+  return`<section class="card ov"><div class="row" style="justify-content:space-between"><div><p class="eyebrow">${eye}</p><h2>${title}</h2></div><button class="btn alt sm" data-act="mode" data-m="${m}">Mở</button></div>${body}</section>`;
+}
+const chipOf=s=>{const [ct,cc]=CHIP[s];return`<span class="chip2 ${cc}">${ct}</span>`};
+function homeView(){
+  const pn=pname(),ev=evList()[0];
+  let h=`<section class="card"><p class="eyebrow">${esc(long(today))}</p><h2>Chào ${esc(names[uid]||("Người "+uid))}</h2>
+  <p class="hint">${ev?`Còn <b>${daysTo(today,ev.date)}</b> ngày đến “${esc(ev.title)}”${ev.time?" lúc "+esc(ev.time):""}.`:"Mọi thứ của hai người ở ngay đây. Bấm Mở trên từng thẻ để xem chi tiết."}</p></section>`;
+  // Hẹn hò
+  const th=ideas.filter(x=>x.authorId!==uid&&x.date<=today),mine=ideas.filter(x=>x.authorId===uid);
+  const todo=th.filter(x=>!x.solved).length,give=mine.filter(x=>x.solved&&!x.claimed).length,get=th.filter(x=>x.solved&&!x.claimed).length;
+  h+=ovCard("Hẹn hò","Đoán ý tưởng","love",`<ul class="ovl"><li><b>${todo}</b> đề đang chờ bạn đoán</li>
+  <li>Bạn <b>${mine.some(x=>x.date===today)?"đã":"chưa"}</b> ra đề hôm nay, <b>${mine.filter(x=>!x.solved).length}</b> đề chờ ${esc(pn)} đoán</li>
+  <li>Đã gom <b>${ideas.filter(x=>x.solved).reduce((s,x)=>s+(x.stars||0),0)}</b> sao${give?`, <b>${give}</b> quà bạn cần trao`:""}${get?`, <b>${get}</b> quà đang chờ nhận`:""}</li></ul>`);
+  if(secure){
+    // Tâm trạng: của bạn và phần người ấy chia sẻ
+    const own=ownEntries(),oth=checkins.filter(c=>c.who!==uid),te=own.find(e=>e.date===today);
+    const line=(es,lbl)=>{
+      if(!es.length)return`<li>${lbl}: chưa có check-in nào</li>`;
+      const w=weekly(es,today),l=es[es.length-1],i=dayIdx(l);
+      return`<li>${lbl}: lần gần nhất ${esc(dm(l.date))}${i!==null?`, chỉ số <b>${Math.round(i)}</b>/100`:""} ${w.ok?chipOf(w.status):'<span class="hint">chưa đủ dữ liệu để so tuần</span>'}</li>`;
+    };
+    const sp=own.slice(-14).map(dayIdx).filter(v=>v!==null);
+    const flag=oth.some(e=>FLAGGED.includes(e.safety)&&e.date>=add(today,-6));
+    h+=ovCard("Tâm trạng","Check-in","mood",`${te?`<p>Hôm nay bạn đã check-in ✓</p>`:`<p>Hôm nay bạn chưa check-in.</p>`}<ul class="ovl">${line(own,"Bạn")}${line(oth,esc(pn))}</ul>${spark(sp)}
+    ${flag?`<div class="sup" role="note"><p>${esc(pn)} vừa chia sẻ điều cần bạn quan tâm. Hãy mở tab Tâm trạng, phần “Người ấy”, để đọc và ở bên người ấy nhé.</p></div>`:""}`);
+    // Nhật ký (riêng tư)
+    const fr=flaws.filter(f=>!f.clean),fw=flawWeekly(flaws,today),logged=flaws.some(f=>f.date===today);
+    const fs=flawDays(flaws).slice(-14).map(x=>x.v);
+    h+=ovCard("Nhật ký","Khuyết điểm của bạn","diary",`<p>${logged?"Hôm nay bạn đã ghi nhật ký ✓":"Hôm nay bạn chưa ghi nhật ký."}</p><ul class="ovl"><li><b>${fr.filter(f=>f.status!=="fixed").length}</b> lỗi chưa khắc phục (${fr.filter(f=>f.status==="fixing").length} đang sửa), <b>${fr.filter(f=>f.status==="fixed").length}</b> đã khắc phục</li>
+    <li>So với tuần trước: ${fw.ok?chipOf(fw.status):'<span class="hint">chưa đủ 3 ngày ghi mỗi tuần</span>'}</li></ul>${spark(fs,true)}<p class="hint">Chỉ mình bạn thấy phần này.</p>`);
+  }else h+=`<section class="card"><p class="hint">Tâm trạng và Nhật ký cần mỗi người một mã riêng (CODE_A, CODE_B), xem README.</p></section>`;
+  // Tin nhắn
+  const un=unread(),lm=msgs[msgs.length-1];
+  h+=ovCard("Tin nhắn","Hộp thư","msg",un.length?`<p><b>${un.length}</b> tin chưa đọc</p>`:`<p class="hint">Không có tin chưa đọc.</p>`+(lm?"":"")
+    +(lm?`<p class="hint">Gần nhất, ${esc(who(lm.from))}: <span class="msgtxt">${esc(lm.text?(lm.text.length>70?lm.text.slice(0,70)+"…":lm.text):"đã gửi một sticker")}</span></p>`:`<p class="hint">Chưa có lời nhắn nào.</p>`));
+  return h;
+}
 function wxHtml(){
   if(!wx||wx.loc===null||wx.error)return"";
   const [ic,tx]=wmo(wx.code,wx.day),r=Math.round,place=esc((wx.loc.name||"").split(",")[0]);
@@ -557,7 +606,7 @@ async function loadWx(){
   try{wx=await api(null,"?weather=1");wxLoc=wx.loc;render()}catch(e){if(e!==401){wx=null}}
 }
 function bannerHtml(){
-  const u=unread();if(!u.length||mode==="msg")return"";
+  const u=unread();if(!u.length||mode==="msg"||mode==="home")return"";
   const m=u[u.length-1];
   return`<div class="banner" role="status"><svg class="ic"><use href="#hrt"/></svg><p><b>${esc(who(m.from))}</b> nhắn: <span class="msgtxt">${esc(m.text?(m.text.length>80?m.text.slice(0,80)+"…":m.text):"đã gửi một sticker")}</span></p><button class="btn alt sm" data-act="mode" data-m="msg">Xem</button></div>`;
 }
@@ -1005,7 +1054,7 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="love";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
