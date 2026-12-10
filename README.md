@@ -63,6 +63,13 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 - Câu an toàn không được tính vào chỉ số cải thiện. Khi ai đó chọn "có suy nghĩ thoáng qua", "lặp lại" hoặc "có ý định hoặc kế hoạch", web hiện ngay thông tin hỗ trợ: 115 (cấp cứu), Ngày Mai 096 306 1414, HOPE 0865 044 400. Giờ hoạt động của các đường dây có thể thay đổi, hãy kiểm tra lại định kỳ và sửa trong `index.html` (hằng `LINES`) nếu cần.
 - Công cụ này giúp hai người quan sát và trao đổi. Nó không chẩn đoán và không thay thế bác sĩ hay chuyên gia sức khỏe tâm thần.
 
+## Thời tiết và chất lượng không khí
+
+- Mỗi người vào **Cài đặt → Vị trí thời tiết**, nhập tên thành phố. Thẻ thời tiết hiện ở đầu mọi tab: nhiệt độ, độ ẩm, khả năng mưa, giờ địa phương của nơi đó và chỉ số AQI. Tự làm mới mỗi 15 phút khi đang mở web.
+- Thời tiết và tìm địa điểm dùng **Open-Meteo** (miễn phí, không cần khoá). AQI dùng **IQAir AirVisual**: tạo khoá miễn phí (gói Community) rồi thêm biến môi trường `IQAIR_KEY` trên Vercel và Redeploy. Không có khoá hoặc IQAir lỗi thì web tự dùng AQI của Open-Meteo.
+- Máy chủ lưu bộ nhớ đệm 15 phút theo toạ độ để không vượt giới hạn lượt gọi của gói miễn phí.
+- Vị trí chỉ là tên thành phố và toạ độ làm tròn, mỗi người một vị trí riêng, bỏ vị trí bất cứ lúc nào trong Cài đặt.
+
 ## Nhật ký khuyết điểm (tab Nhật ký)
 
 - Mỗi người ghi lỗi của mình: mô tả, nhóm, tần suất lặp lại, mức độ lỗi, bài học rút ra và trạng thái (chưa khắc phục, đang sửa, đã khắc phục).

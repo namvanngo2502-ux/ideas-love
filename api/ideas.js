@@ -53,12 +53,13 @@ const get = async (id) => {
 const put = (x) => redis("HSET", KEY, x.id, JSON.stringify(x));
 async function all() {
   const a = (await redis("HGETALL", KEY)) || [];
-  const ideas = [], checkins = [], prefs = {}, messages = [], events = [], flaws = [];
+  const ideas = [], checkins = [], prefs = {}, messages = [], events = [], flaws = [], locs = {};
   let cfg = { names: {}, items: null };
   for (let i = 0; i < a.length; i += 2) {
     const k = a[i], o = JSON.parse(a[i + 1]);
     if (k === "cfg") cfg = o;
     else if (k.startsWith("pref:")) prefs[k.slice(5)] = o;
+    else if (k.startsWith("loc:")) locs[k.slice(4)] = o;
     else if (k.startsWith("msg:")) messages.push(o);
     else if (k.startsWith("ev:")) events.push(o);
     else if (k.startsWith("fl:")) flaws.push(o);
@@ -68,7 +69,7 @@ async function all() {
   messages.sort((p, q) => p.createdAt - q.createdAt);
   events.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.createdAt - q.createdAt));
   flaws.sort((p, q) => (p.date < q.date ? -1 : p.date > q.date ? 1 : p.createdAt - q.createdAt));
-  return { ideas, checkins, cfg, prefs, messages, events, flaws };
+  return { ideas, checkins, cfg, prefs, messages, events, flaws, locs };
 }
 // cfg: { names: {A, B}, items: null (dùng câu hỏi mặc định trong index.html) | danh sách câu hỏi đã chỉnh }
 const getCfg = async () => {
@@ -248,6 +249,19 @@ async function act(b, who, today) {
     for (const m of messages) if (m.to === who && !m.read) await redis("HSET", KEY, m.id, JSON.stringify({ ...m, read: true }));
     return;
   }
+  if (a === "clearloc") return redis("HDEL", KEY, "loc:" + who);
+  if (a === "setloc") {
+    const q = str(b.q, 60);
+    if (!q) throw bad(400, "Hãy nhập tên thành phố.");
+    let hit;
+    try {
+      const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=vi&name=" + encodeURIComponent(q), { signal: AbortSignal.timeout(6000) });
+      hit = ((await r.json()).results || [])[0];
+    } catch { throw bad(502, "Chưa tra được vị trí, bạn thử lại sau nhé."); }
+    if (!hit || !Number.isFinite(hit.latitude) || !Number.isFinite(hit.longitude)) throw bad(404, "Không tìm thấy địa điểm này, thử ghi tên thành phố khác.");
+    const name = [hit.name, hit.admin1 !== hit.name && hit.admin1, hit.country].filter(Boolean).join(", ");
+    return redis("HSET", KEY, "loc:" + who, JSON.stringify({ name: str(name, 100), lat: +hit.latitude.toFixed(3), lon: +hit.longitude.toFixed(3) }));
+  }
   if (a === "setq" || a === "resetq" || a === "setpref") {
     if (!SECURE) throw bad(403, "Cần đặt CODE_A và CODE_B (mỗi người một mã) để dùng phần này.");
     if (a === "setpref")
@@ -346,6 +360,47 @@ async function music(theme, seed) {
   return { taste, term: null, track: null };
 }
 
+// Thời tiết: Open-Meteo (không cần khoá). Chất lượng không khí: IQAir AirVisual nếu có IQAIR_KEY, không thì Open-Meteo.
+// Cache 15 phút theo toạ độ (gói IQAir miễn phí giới hạn lượt gọi).
+const wxCache = new Map();
+const getJson = async (url) => {
+  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+  return r.json();
+};
+async function airOf(loc) {
+  const key = process.env.IQAIR_KEY;
+  if (key) {
+    try {
+      const j = await getJson(`https://api.airvisual.com/v2/nearest_city?lat=${loc.lat}&lon=${loc.lon}&key=${encodeURIComponent(key)}`);
+      const p = j && j.status === "success" && j.data.current.pollution;
+      if (p && Number.isFinite(p.aqius)) return { v: p.aqius, main: String(p.mainus || ""), src: "IQAir" };
+    } catch { /* dùng nguồn dự phòng */ }
+  }
+  const j = await getJson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${loc.lat}&longitude=${loc.lon}&current=us_aqi`);
+  const v = j && j.current && j.current.us_aqi;
+  return Number.isFinite(v) ? { v, main: "", src: "Open-Meteo" } : null;
+}
+async function weather(loc) {
+  if (!loc) return { loc: null };
+  const ck = loc.lat + "," + loc.lon, hit = wxCache.get(ck);
+  if (hit && Date.now() - hit.at < 15 * 6e4) return hit.w;
+  const [f, a] = await Promise.allSettled([
+    getJson(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto&forecast_days=1&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max`),
+    airOf(loc),
+  ]);
+  const c = f.status === "fulfilled" && f.value.current;
+  if (!c) return { loc, error: true };
+  const d = f.value.daily || {};
+  const w = {
+    loc, time: c.time, temp: c.temperature_2m, feels: c.apparent_temperature, humidity: c.relative_humidity_2m,
+    code: c.weather_code, day: !!c.is_day, wind: c.wind_speed_10m,
+    hi: (d.temperature_2m_max || [])[0], lo: (d.temperature_2m_min || [])[0], rain: (d.precipitation_probability_max || [])[0],
+    air: a.status === "fulfilled" ? a.value : null,
+  };
+  wxCache.set(ck, { at: Date.now(), w });
+  return w;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
@@ -363,6 +418,7 @@ module.exports = async (req, res) => {
     }
     const today = todayLocal();
     const qs = req.query || {};
+    if (req.method === "GET" && qs.weather) return res.status(200).json(await weather((await all()).locs[who]));
     if (req.method === "GET" && qs.music) return res.status(200).json(await music(qs.q, parseInt(qs.s, 10)));
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -370,9 +426,9 @@ module.exports = async (req, res) => {
     } else if (req.method !== "GET") {
       return res.status(405).json({ error: "Method not allowed" });
     }
-    const { ideas, checkins, cfg, prefs, messages, events, flaws } = await all();
+    const { ideas, checkins, cfg, prefs, messages, events, flaws, locs } = await all();
     res.status(200).json({
-      who, secure: SECURE,
+      who, secure: SECURE, loc: locs[who] || null,
       messages: messages.filter((m) => m.from === who || m.to === who).slice(-60),
       events: events.filter((e) => e.date >= add7(today)),
       flaws: flaws.filter((f) => f.who === who),

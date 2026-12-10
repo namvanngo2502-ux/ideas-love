@@ -107,6 +107,10 @@ textarea{resize:vertical}
 .tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tabs.t4 .tab{padding-left:.3rem;padding-right:.3rem;font-size:.85rem}
 .bdg{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;padding:0 .3em;border-radius:999px;background:var(--berry);color:#fff;font-size:.72rem;font-weight:800}
+.wx{display:flex;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
+.wx p{margin:0}.wxi{font-size:28px;line-height:1}.wxm{flex:1;min-width:0}
+.aqi{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:var(--lav-bg);border-left:6px solid #3aa76d;white-space:nowrap}
+.aqi.a1{border-color:#e0b020}.aqi.a2{border-color:#f08a24}.aqi.a3{border-color:#e04848}.aqi.a4{border-color:#9a4dbd}.aqi.a5{border-color:#7a1f3d}
 .banner{display:flex;gap:10px;align-items:center;background:var(--lav-bg);border-radius:16px;padding:10px 12px}
 .banner p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
 .banner .ic{flex:none;width:20px;height:20px;color:var(--berry)}
@@ -386,11 +390,18 @@ function cheerText(c){
   if(c.best&&c.status!=="down")L.push(`Mặt tiến bộ rõ nhất: ${c.best.label}.`);
   return L;
 }
+// Thời tiết: mã WMO của Open-Meteo, chỉ số AQI theo thang US.
+const WMO=[[[0],"Trời quang","☀️","🌙"],[[1,2],"Ít mây","⛅","☁️"],[[3],"Nhiều mây","☁️","☁️"],[[45,48],"Có sương mù","🌫️","🌫️"],[[51,53,55,56,57],"Mưa phùn","🌦️","🌧️"],[[61,63,65,66,67,80,81,82],"Có mưa","🌧️","🌧️"],[[71,73,75,77,85,86],"Có tuyết","❄️","❄️"],[[95,96,99],"Có giông","⛈️","⛈️"]];
+const wmo=(c,day)=>{const w=WMO.find(x=>x[0].includes(c));return w?[day?w[2]:w[3],w[1]]:["🌡️","Thời tiết"]};
+const AQI=[[50,"Tốt",0],[100,"Trung bình",1],[150,"Hơi kém, người nhạy cảm nên hạn chế ra ngoài",2],[200,"Kém",3],[300,"Rất kém",4],[Infinity,"Nguy hại",5]];
+const aqiInfo=v=>{const a=AQI.find(x=>v<=x[0]);return[a[1],a[2]]};
+// "2026-12-10T13:45" -> "13:45 10/12"
+const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return m?`${m[4]} ${m[3]}/${m[2]}`:""};
 /*end*/
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="love",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -497,7 +508,7 @@ function makePanel(){
 function view(){
   let h=head();
   if(!authed)return h+loginCard();
-  h+=modeTabs()+bannerHtml();
+  h+=modeTabs()+bannerHtml()+wxHtml();
   if(mode==="msg")return h+(ready?msgView():msg("Đang mở…",""));
   if(mode==="diary")return h+(ready?diaryView():msg("Đang mở…",""));
   if(mode==="set")return h+(ready?settingsView():msg("Đang mở…",""));
@@ -533,6 +544,18 @@ const pname=()=>names[uid==="A"?"B":"A"]||"người ấy";
 const who=u=>names[u]||("Người "+u);
 const modeTabs=()=>{const n=unread().length,t=(m,l)=>`<button class="tab" role="tab" data-act="mode" data-m="${m}" aria-selected="${mode===m}">${l}</button>`;
   return`<div class="tabs t5" role="tablist">${t("love","Hẹn hò")}${t("mood","Tâm trạng")}${t("diary","Nhật ký")}${t("msg","Nhắn"+(n?` <span class="bdg">${n}</span>`:""))}${t("set","Cài đặt")}</div>`};
+function wxHtml(){
+  if(!wx||wx.loc===null||wx.error)return"";
+  const [ic,tx]=wmo(wx.code,wx.day),r=Math.round,place=esc((wx.loc.name||"").split(",")[0]);
+  const aq=wx.air?aqiInfo(wx.air.v):null;
+  return`<section class="wx" aria-label="Thời tiết"><span class="wxi" aria-hidden="true">${ic}</span>
+  <div class="wxm"><p><b>${r(wx.temp)}°C</b> · ${tx}</p>
+  <p class="hint">${place} · ${wxTime(wx.time)} · Cảm giác ${r(wx.feels)}°C, ẩm ${r(wx.humidity)}%${wx.rain!=null?`, mưa ${r(wx.rain)}%`:""}${wx.lo!=null?` · ${r(wx.lo)}–${r(wx.hi)}°C`:""}</p></div>
+  ${aq?`<span class="aqi a${aq[1]}" title="Chỉ số AQI (US), nguồn ${esc(wx.air.src)}">AQI ${r(wx.air.v)} · ${esc(aq[0].split(",")[0])}</span>`:""}</section>`;
+}
+async function loadWx(){
+  try{wx=await api(null,"?weather=1");wxLoc=wx.loc;render()}catch(e){if(e!==401){wx=null}}
+}
 function bannerHtml(){
   const u=unread();if(!u.length||mode==="msg")return"";
   const m=u[u.length-1];
@@ -817,6 +840,12 @@ function eventsCard(){
   <div class="row"><button class="btn" data-act="evadd">Thêm sự kiện</button></div>
   ${L.length?`<ul class="mlist">${L.map(e=>{const n=daysTo(today,e.date);return`<li class="bub ${e.authorId===uid?"me":"them"}"><div class="row" style="justify-content:space-between"><b class="msgtxt">${esc(e.title)}</b><small>${esc(dm(e.date))}${e.time?" "+esc(e.time):""} · ${n===0?(e.time&&evAt(e)<=new Date()?"đã bắt đầu":"hôm nay"):"còn "+n+" ngày"}</small></div><small>${esc(names[e.authorId]||"Người "+e.authorId)} thêm</small>${e.authorId===uid?`<div class="row"><button class="btn ghost sm" data-act="evdel" data-id="${esc(e.id)}">Xoá</button></div>`:""}</li>`}).join("")}</ul>`:'<p class="hint">Chưa có sự kiện nào.</p>'}</section>`;
 }
+function locCard(){
+  return`<section class="card"><p class="eyebrow">Cài đặt</p><h2>Vị trí thời tiết</h2>
+  <p class="hint">Nhập tên thành phố của bạn để xem thời tiết và chất lượng không khí theo giờ tại đó. Mỗi người đặt vị trí riêng.${wxLoc?` Đang dùng: <b>${esc(wxLoc.name)}</b>.`:""}</p>
+  <label for="lq">Thành phố</label><input id="lq" maxlength="60" autocomplete="off" placeholder="Ví dụ: Hà Nội" value="${esc(wxLoc?wxLoc.name.split(",")[0]:"")}">
+  <div class="row"><button class="btn" data-act="setloc">Lưu vị trí</button>${wxLoc?`<button class="btn alt" data-act="clearloc">Bỏ vị trí</button>`:""}</div></section>`;
+}
 function settingsView(){
   const note=(err?`<p class="err" role="alert">${esc(err)}</p>`:"")+(mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:"");
   const nm=`<section class="card"><p class="eyebrow">Cài đặt</p><h2>Tên hiển thị</h2>
@@ -824,14 +853,16 @@ function settingsView(){
   <div class="grid2"><div><label for="nA">Tên Người A${uid==="A"?" (bạn)":""}</label><input id="nA" maxlength="20" autocomplete="off" value="${esc(names.A||"")}"></div>
   <div><label for="nB">Tên Người B${uid==="B"?" (bạn)":""}</label><input id="nB" maxlength="20" autocomplete="off" value="${esc(names.B||"")}"></div></div>
   <div class="row"><button class="btn" data-act="names">Lưu tên</button></div></section>`;
-  if(!secure)return note+nm+eventsCard()+msg("Cần cài mã riêng cho từng người","Chia sẻ check-in và chỉnh sửa câu hỏi cần CODE_A và CODE_B trên Vercel (xem README).");
-  return note+nm+eventsCard()+prefCard()+editorCard();
+  if(!secure)return note+nm+locCard()+eventsCard()+msg("Cần cài mã riêng cho từng người","Chia sẻ check-in và chỉnh sửa câu hỏi cần CODE_A và CODE_B trên Vercel (xem README).");
+  return note+nm+locCard()+eventsCard()+prefCard()+editorCard();
 }
 
 app.addEventListener("focusin",e=>{if(/^fr[135]$/.test(e.target.id))giftT=e.target.id});
 app.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-act]");if(!b)return;
   const a=b.dataset.act,i=+b.dataset.i;
+  if(a==="setloc"){act({action:"setloc",q:$("lq").value}).then(loadWx);return}
+  if(a==="clearloc"){act({action:"clearloc"}).then(()=>{wx=null;wxLoc=null;render()});return}
   if(a==="mplay"){if(player.paused)player.play().catch(()=>{});else player.pause()}
   else if(a==="evclose"){showEv=false;evFocused=false;stopSong();render()}
   else if(a==="evmsg"){showEv=false;evFocused=false;stopSong();mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
@@ -938,8 +969,8 @@ async function api(body,qs){
   if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
   return j;
 }
-function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events,j.flaws]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];flaws=j.flaws||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};ready=true;
-  if(!evChecked){evChecked=true;showEv=true;loadSong()}
+function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events,j.flaws,j.loc]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];flaws=j.flaws||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};wxLoc=j.loc||null;ready=true;
+  if(!evChecked){evChecked=true;showEv=true;loadSong();loadWx()}
   return ch}
 async function load(silent){
   try{const ch=apply(await api());if(ch||!silent)render()}
@@ -974,7 +1005,7 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="love";names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="love";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
@@ -1048,5 +1079,6 @@ render(true);
 if(authed)load();
 // ponytail: hỏi lại server mỗi 15 giây thay cho realtime; đủ cho hai người.
 setInterval(()=>{if(authed&&!busy&&!document.hidden)load(true)},15000);
+setInterval(()=>{if(authed&&wx&&wx.loc&&!document.hidden)loadWx()},9e5);
 </script>
 </body></html>

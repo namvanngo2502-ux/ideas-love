@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const store = new Map();
-let itunesCalls = [];
+let itunesCalls = [], wxCalls = [], aqCalls = [], iqFail = false;
 const song = (id, host = "audio-ssl.itunes.apple.com", genre = "Dance") => ({ kind: "song", primaryGenreName: genre, trackId: id, trackName: "Bài " + id, artistName: "NS", previewUrl: `https://${host}/p${id}.m4a`, artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg", trackViewUrl: "https://music.apple.com/vn/song/" + id });
 global.fetch = async (_, o) => {
   if (String(_).startsWith("https://itunes.apple.com/search")) {
@@ -13,6 +13,14 @@ global.fetch = async (_, o) => {
     const results = term.includes("zzz") ? [] : [song(5), song(2), song(9), song(7), song(3, "evil.example.com"), song(8, "audio-ssl.itunes.apple.com", "Country"), { kind: "feature-movie", trackId: 1, trackName: "x", previewUrl: "https://a.apple.com/x" }];
     return { json: async () => ({ results }) };
   }
+  const u = String(_);
+  if (u.startsWith("https://geocoding-api.open-meteo.com/")) {
+    const q = decodeURIComponent(new URL(u).searchParams.get("name"));
+    return { json: async () => ({ results: q.includes("zzz") ? undefined : [{ name: "Hà Nội", admin1: "Hà Nội", country: "Việt Nam", latitude: 21.0245, longitude: 105.84117 }] }) };
+  }
+  if (u.startsWith("https://api.open-meteo.com/")) { wxCalls.push(u); return { json: async () => ({ current: { time: "2026-12-10T13:45", temperature_2m: 22.4, apparent_temperature: 23, relative_humidity_2m: 70, weather_code: 3, is_day: 1, wind_speed_10m: 9 }, daily: { temperature_2m_max: [25], temperature_2m_min: [18], precipitation_probability_max: [30] } }) }; }
+  if (u.startsWith("https://api.airvisual.com/")) { aqCalls.push(u); return { json: async () => (iqFail ? { status: "fail" } : { status: "success", data: { current: { pollution: { aqius: 87, mainus: "p2" } } } }) }; }
+  if (u.startsWith("https://air-quality-api.open-meteo.com/")) { aqCalls.push(u); return { json: async () => ({ current: { us_aqi: 42 } }) }; }
   const [c, , f, v] = JSON.parse(o.body);
   let result;
   if (c === "HGET") result = store.get(f) ?? null;
@@ -160,6 +168,31 @@ async function secure() {
   assert.equal(r.j.term, r.j.taste); // ghép chủ đề không có bài thì tìm theo gu nhạc
   assert.ok(r.j.track);
 
+  // thời tiết theo vị trí đã cài
+  r = await call("GET", "ma-a", "A", undefined, { weather: "1" });
+  assert.deepEqual(r.j, { loc: null });
+  assert.equal((await call("POST", "ma-a", "A", { action: "setloc", q: " " })).s, 400);
+  assert.equal((await call("POST", "ma-a", "A", { action: "setloc", q: "zzz" })).s, 404);
+  r = await call("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
+  assert.deepEqual(r.j.loc, { name: "Hà Nội, Việt Nam", lat: 21.024, lon: 105.841 });
+  assert.equal((await call("GET", "ma-b", "B")).j.loc, null, "mỗi người một vị trí");
+  r = await call("GET", "ma-a", "A", undefined, { weather: "1" });
+  assert.deepEqual([r.j.temp, r.j.time, r.j.hi, r.j.rain, r.j.air.v, r.j.air.src], [22.4, "2026-12-10T13:45", 25, 30, 42, "Open-Meteo"]); // chưa có IQAIR_KEY
+  await call("GET", "ma-a", "A", undefined, { weather: "1" });
+  assert.equal(wxCalls.length, 1, "có bộ nhớ đệm 15 phút");
+  process.env.IQAIR_KEY = "k"; wxCalls.length = 0;
+  // module mới (cache trống): có IQAIR_KEY thì dùng AirVisual, lỗi thì rơi về Open-Meteo
+  let c2 = load({ CODE_A: "ma-a", CODE_B: "ma-b" });
+  await c2("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
+  assert.deepEqual((await c2("GET", "ma-a", "A", undefined, { weather: "1" })).j.air, { v: 87, main: "p2", src: "IQAir" });
+  assert.ok(aqCalls.some((x) => x.includes("key=k")));
+  c2 = load({ CODE_A: "ma-a", CODE_B: "ma-b" }); iqFail = true;
+  await c2("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
+  assert.equal((await c2("GET", "ma-a", "A", undefined, { weather: "1" })).j.air.src, "Open-Meteo");
+  iqFail = false; delete process.env.IQAIR_KEY;
+  await call("POST", "ma-a", "A", { action: "setloc", q: "Hà Nội" });
+  assert.equal((await call("POST", "ma-a", "A", { action: "clearloc" })).j.loc, null);
+
   // nhật ký khuyết điểm: riêng tư theo từng người
   const fl = { action: "addflaw", date: T, title: "Nói lớn tiếng", cat: "cx", freq: 2, sev: 3, lesson: "Hít thở trước", status: "open" };
   assert.equal((await call("POST", "ma-b", "B", { ...fl, title: " " })).s, 400);
@@ -236,7 +269,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -304,6 +337,11 @@ function uiTests(m) {
   assert.equal(m.songTheme({ title: "Sinh nhật Ngan" }), "party");
   assert.equal(m.songTheme({ title: "Kỷ niệm 1 năm" }), "love");
   assert.equal(m.songTheme({ title: "Xem phim" }), "love");
+  // thời tiết
+  assert.deepEqual([m.wmo(0, true)[1], m.wmo(0, false)[0] !== m.wmo(0, true)[0], m.wmo(63, true)[1], m.wmo(999, true)[1]], ["Trời quang", true, "Có mưa", "Thời tiết"]);
+  assert.deepEqual([50, 51, 150, 151, 301].map((v) => m.aqiInfo(v)[1]), [0, 1, 2, 3, 5]);
+  assert.equal(m.wxTime("2026-12-10T13:45"), "13:45 10/12");
+  assert.equal(m.wxTime(undefined), "");
   // nhật ký khuyết điểm
   const F = (date, freq, sev, extra = {}) => ({ date, freq, sev, cat: "cx", status: "open", ...extra });
   let fd = m.flawDays([F(today, 4, 4), F(today, 0, 0), { date: m.add(today, -1), clean: true }, F(m.add(today, -2), 1, 1)]);
