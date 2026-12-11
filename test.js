@@ -283,7 +283,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,wheelData,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -356,6 +356,15 @@ function uiTests(m) {
   assert.deepEqual([50, 51, 150, 151, 301].map((v) => m.aqiInfo(v)[1]), [0, 1, 2, 3, 5]);
   assert.equal(m.wxTime("2026-12-10T13:45"), "13:45 10/12");
   assert.equal(m.wxTime(undefined), "");
+  // bánh xe tâm trạng
+  const ent = (date, v) => ({ date, scores: Object.fromEntries(m.QUESTIONS.filter((q) => q.k && q.type !== "multi").map((q) => [q.k, v])) });
+  assert.equal(m.wheelData([ent(today, 2)], m.add(today, -3)), null);
+  let wd = m.wheelData([ent(m.add(today, -1), 2), ent(today, 2)], today);
+  assert.deepEqual([wd.items.length, wd.items[0].v, wd.items[0].avg, wd.hi, wd.lo, wd.hasPrev], [wd.items.length, 50, 50, [], [], true]);
+  wd = m.wheelData([ent(m.add(today, -1), 1), ent(m.add(today, -9), 4), ent(today, 4)], today);
+  assert.equal(wd.items[0].avg, 25, "chỉ lấy 7 ngày trước đó");
+  assert.equal(wd.hi.length, wd.items.length, "cao hơn thường lệ ở mọi thành phần");
+  assert.equal(m.wheelData([ent(today, 3)], today).hasPrev, false);
   // heatmap nhật ký
   const hk = (sev, freq = 0, extra = {}) => ({ date: today, sev, freq, ...extra });
   assert.deepEqual([[], [{ clean: true, date: today }], [hk(0), hk(1)], [hk(0), hk(1), hk(0)], [hk(2)], [hk(2), hk(2)], [hk(1, 3)], [hk(2), hk(3)], [hk(4)], [hk(3), hk(0)]].map(m.flawDayLevel), [null, 0, 0, 1, 1, 2, 1, 3, 3, 3]);

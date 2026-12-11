@@ -118,6 +118,10 @@ textarea{resize:vertical}
 .hc.on{border-color:var(--ink,#4a2a3a);box-shadow:0 0 0 2px var(--surface)}
 .hc:focus-visible{outline:2px solid var(--lav);outline-offset:1px}
 .hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;margin:8px 0}.hleg span{display:inline-flex;align-items:center;gap:5px}.hleg .hc{width:16px;min-height:16px;aspect-ratio:1;border-radius:5px;cursor:default}
+.wheel{display:block;width:100%;max-width:380px;margin:4px auto}
+.wbg{fill:var(--lav-bg);opacity:.6}.wring{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.wavg{fill:none;stroke:var(--ink,#4a2a3a);stroke-width:2;stroke-dasharray:5 3;stroke-linejoin:round}.wavgl{stroke:var(--ink,#4a2a3a);stroke-width:2;stroke-dasharray:5 3}
+.wlab{font-size:10px;fill:currentColor;font-weight:700}.wv{font-weight:400;opacity:.8}.wl{display:flex;align-items:center;gap:6px}
 .lg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .lgb{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.78rem;padding:4px 9px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
 .lgb[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
@@ -373,6 +377,20 @@ clean:[["Một ngày nhẹ nhàng","Hôm nay bạn không mắc lỗi nào. Hãy
 streak:[["Chuỗi ngày tuyệt vời","Bạn đã có nhiều ngày liên tiếp không mắc lỗi. Hãy giữ nhịp này nhé."]],
 fixed:[["Một khuyết điểm đã được khắc phục","Thay đổi một thói quen thật sự không dễ. Hãy tự thưởng cho mình một điều nhỏ."],["Bạn đã làm được","Từ một lỗi hay lặp lại thành một thói quen mới. Đó là sự trưởng thành."]]
 };
+// Bánh xe tâm trạng của một ngày: điểm từng thành phần (0 đến 100) và so với trung bình 7 ngày trước đó.
+// Chênh từ 12,5 điểm (nửa mức) trở lên mới tính là cao hoặc thấp hơn thường lệ.
+function wheelData(es,date){
+  const e=es.find(x=>x.date===date);
+  if(!e)return null;
+  const prev=es.filter(x=>x.date<date&&x.date>=add(date,-7));
+  const items=aspects().map(a=>{
+    const v=aspVal(e,a),ps=prev.map(x=>aspVal(x,a)).filter(x=>x!==null);
+    const avg=ps.length?mean(ps)*25:null,val=v===null?null:v*25;
+    return{key:a.key,label:a.label,v:val,avg,delta:val!==null&&avg!==null?val-avg:null};
+  });
+  const hi=items.filter(x=>x.delta!==null&&x.delta>=12.5).map(x=>x.label),lo=items.filter(x=>x.delta!==null&&x.delta<=-12.5).map(x=>x.label);
+  return{date,items,hi,lo,hasPrev:prev.length>0};
+}
 // Màu từng ngày. Mức của một lỗi: nặng (độ nặng, rất nặng) là 3; vừa là 2, hoặc lỗi nhẹ nhưng lặp lại thường xuyên; còn lại là nhẹ.
 // Ngày: đỏ nếu có lỗi nặng; cam nếu từ 2 lỗi vừa; vàng nếu 1 lỗi vừa hoặc từ 3 lỗi nhẹ; xanh nếu dưới 3 lỗi nhẹ hoặc ngày bấm "không mắc lỗi".
 const FLV=["Xanh","Vàng","Cam","Đỏ"];
@@ -456,7 +474,7 @@ const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,fmore=false,resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,fmore=false,wday=null,resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -585,7 +603,7 @@ function render(reset){
   app.innerHTML=view()+(showEv&&authed?evPopup():"")+(fcheer&&authed&&!showEv?fcheerHtml():"");nameText();
   if(fcheer&&!showEv){const x=$("fcx");if(x)x.focus()}
   if(showEv&&!evFocused){const x=$("evx");if(x){x.focus();evFocused=true}}
-  for(const k in v){const e=$(k);if(e&&k!=="ffd")e.value=v[k]} // #ffd luôn theo biến ffil
+  for(const k in v){const e=$(k);if(e&&k!=="ffd"&&k!=="wdsel")e.value=v[k]} // hai ô lọc này luôn theo biến trạng thái
   if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
   if($("pv"))preview();
 }
@@ -806,6 +824,29 @@ function chart(es){
   <div class="lg" role="group" aria-label="Chú thích, bấm để ẩn hoặc hiện từng đường">${leg}</div>
   <p class="hint" id="ptinfo" aria-live="polite">Chạm vào một ngày để xem điểm của từng thành phần. Bấm tên ở chú thích để ẩn hoặc hiện đường.</p>`;
 }
+// Bánh xe: mỗi đỉnh là một thành phần, cánh càng dài càng tốt; nét đứt là trung bình 7 ngày trước đó.
+function wheel(es){
+  const days=[...es].filter(e=>dayIdx(e)!==null).map(e=>e.date).reverse();
+  if(!days.length)return"";
+  const day=days.includes(wday)?wday:days[0],d=wheelData(es,day),N=d.items.length,C=180,R0=20,R=118,step=360/N;
+  const pol=(deg,r)=>[C+r*Math.cos((deg-90)*Math.PI/180),C+r*Math.sin((deg-90)*Math.PI/180)];
+  const rr=v=>R0+(R-R0)*v/100,f=n=>n.toFixed(1);
+  const wedge=(i,r)=>{const a0=i*step-step/2+1.5,a1=i*step+step/2-1.5,[x0,y0]=pol(a0,R0),[x1,y1]=pol(a0,r),[x2,y2]=pol(a1,r),[x3,y3]=pol(a1,R0);return`M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}A${r} ${r} 0 0 1 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${R0} ${R0} 0 0 0 ${f(x0)} ${f(y0)}Z`};
+  const bg=d.items.map((x,i)=>`<path d="${wedge(i,R)}" class="wbg"/>`).join("");
+  const rings=[25,50,75,100].map(v=>`<circle cx="${C}" cy="${C}" r="${f(rr(v))}" class="wring"/>`).join("");
+  const pet=d.items.map((x,i)=>x.v===null?"":`<path d="${wedge(i,rr(Math.max(x.v,6)))}" fill="${SCOL[i%12]}" fill-opacity=".85" stroke="${SCOL[i%12]}"/>`).join("");
+  const av=d.items.map((x,i)=>x.avg===null?null:pol(i*step,rr(x.avg)).map(f).join(","));
+  const avg=av.every(Boolean)?`<polygon points="${av.join(" ")}" class="wavg"/>`:"";
+  const labs=d.items.map((x,i)=>{const [lx,ly]=pol(i*step,R+16),c=Math.cos((i*step-90)*Math.PI/180),an=Math.abs(c)<.25?"middle":c>0?"start":"end";
+    return`<text class="wlab" x="${f(lx)}" y="${f(ly)}" text-anchor="${an}">${esc(x.label)}<tspan x="${f(lx)}" dy="11" class="wv">${x.v===null?"—":Math.round(x.v)}</tspan></text>`}).join("");
+  const sum=!d.hasPrev?"Chưa có dữ liệu 7 ngày trước đó để so sánh."
+    :(d.hi.length||d.lo.length?`${d.hi.length?`Cao hơn thường lệ: <b>${esc(d.hi.join(", "))}</b>. `:""}${d.lo.length?`Thấp hơn thường lệ: <b>${esc(d.lo.join(", "))}</b>.`:""}`:"Các thành phần gần với mức thường lệ của 7 ngày trước.");
+  return`<h3>Bánh xe tâm trạng theo ngày</h3>
+  <label for="wdsel">Chọn ngày</label><select id="wdsel">${days.map(x=>`<option value="${x}"${x===day?" selected":""}>${esc(long(x))}</option>`).join("")}</select>
+  <svg class="wheel" viewBox="0 0 360 360" role="img" aria-label="Bánh xe tâm trạng ngày ${esc(long(day))}: ${d.items.map(x=>esc(x.label)+" "+(x.v===null?"chưa có":Math.round(x.v))).join(", ")}">${bg}${rings}${pet}${avg}${labs}</svg>
+  <p class="hint wl"><svg width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="4" y2="4" class="wavgl"/></svg> Trung bình 7 ngày trước đó. Cánh càng dài càng tốt, vòng ngoài cùng là 100.</p>
+  <p>${sum}</p>`;
+}
 function trendHtml(es){
   const w=weekly(es,today),[ct,cc]=CHIP[w.status],dr=w.ok?Math.round(w.delta):0;
   const sum=w.ok
@@ -815,6 +856,7 @@ function trendHtml(es){
   const tc=triggerCounts(es,today);
   return`${sum}
   <h3>Các thành phần trong 30 ngày</h3>${chart(es)}
+  ${wheel(es)}
   <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th>${S.map(s=>`<th>${esc(s.label.replace(/ \(tổng hợp\)$/,""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></details>
   ${tc.length?`<h3>Yếu tố kích hoạt trong 14 ngày</h3><div class="chips">${tc.map(([k,n])=>`<span class="chip2">${esc(trigL()[k]||k)} · ${n} ngày</span>`).join("")}</div>`:""}
   ${lowStretch(es,today)?`<div class="sup"><p>Trong hai tuần gần đây chỉ số phần lớn dưới 50. Đây chưa phải chẩn đoán, nhưng nên cân nhắc gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần để được đánh giá, nhất là khi mất hứng thú, khó tập trung hay triệu chứng cơ thể kéo dài nhiều tuần.</p></div>`:""}
@@ -1008,6 +1050,7 @@ app.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.id==="ff"||t.id==="fp"){render();return}
   if(t.id==="ffd"){ffil=t.value||null;render();return}
+  if(t.id==="wdsel"){wday=t.value;render();return}
     if(t.id==="pa"||t.id==="pb"){
     const auto=$("pa").checked,safe=auto&&$("pb").checked;
     $("pb").disabled=!auto;if(!auto)$("pb").checked=false;
@@ -1137,7 +1180,7 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;fcheer=null;ffil=null;fmore=false;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;fcheer=null;ffil=null;fmore=false;wday=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="fcclose"){fcheer=null;render()}
