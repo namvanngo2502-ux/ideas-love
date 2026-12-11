@@ -210,8 +210,8 @@ async function secure() {
   assert.equal((await call("POST", "ma-b", "B", { ...fl, freq: 5 })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...fl, sev: "2" })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...fl, date: day(1) })).s, 400);
-  r = await call("POST", "ma-b", "B", { ...fl, freqOther: " 2 lần mỗi tuần ", pen: "Xin lỗi trực tiếp", title: "Có tần suất riêng" });
-  assert.deepEqual([r.j.flaws[0].freqOther, r.j.flaws[0].pen, r.j.flaws[0].freq], ["2 lần mỗi tuần", "Xin lỗi trực tiếp", 2]);
+  r = await call("POST", "ma-b", "B", { ...fl, freqOther: " 2 lần mỗi tuần ", pen: "Xin lỗi trực tiếp", title: "Có tần suất riêng", desc: " Tối qua mình về trễ " });
+  assert.deepEqual([r.j.flaws[0].freqOther, r.j.flaws[0].pen, r.j.flaws[0].freq, r.j.flaws[0].desc], ["2 lần mỗi tuần", "Xin lỗi trực tiếp", 2, "Tối qua mình về trễ"]);
   await call("POST", "ma-b", "B", { action: "delflaw", id: r.j.flaws[0].id });
   r = await call("POST", "ma-b", "B", { ...fl, cat: "hack", status: "zzz" });
   assert.equal(r.s, 200);
@@ -283,7 +283,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,wheelData,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawTitles,wheelData,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -356,6 +356,10 @@ function uiTests(m) {
   assert.deepEqual([50, 51, 150, 151, 301].map((v) => m.aqiInfo(v)[1]), [0, 1, 2, 3, 5]);
   assert.equal(m.wxTime("2026-12-10T13:45"), "13:45 10/12");
   assert.equal(m.wxTime(undefined), "");
+  // danh sách lỗi để chọn lại
+  const tt = (title, date, extra = {}) => ({ title, date, ...extra });
+  assert.deepEqual(m.flawTitles([tt("Về trễ", "2026-12-01"), tt("nói lớn tiếng", "2026-12-02"), tt("Nói lớn tiếng", "2026-12-03"), { clean: true, date: "2026-12-04" }, tt("Quên báo", "2026-12-05")]), ["Nói lớn tiếng", "Quên báo", "Về trễ"]);
+  assert.deepEqual(m.flawTitles([]), []);
   // bánh xe tâm trạng
   const ent = (date, v) => ({ date, scores: Object.fromEntries(m.QUESTIONS.filter((q) => q.k && q.type !== "multi").map((q) => [q.k, v])) });
   assert.equal(m.wheelData([ent(today, 2)], m.add(today, -3)), null);

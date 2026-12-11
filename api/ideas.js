@@ -199,7 +199,7 @@ async function act(b, who, today) {
     return redis("HSET", KEY, id, JSON.stringify({
       id, who, date, title, freq: b.freq, sev: b.sev,
       cat: FCATS.includes(b.cat) ? b.cat : "kh", lesson: str(b.lesson, 300),
-      ...(str(b.freqOther, 40) ? { freqOther: str(b.freqOther, 40) } : {}), ...(str(b.pen, 60) ? { pen: str(b.pen, 60) } : {}),
+      ...(str(b.desc, 300) ? { desc: str(b.desc, 300) } : {}), ...(str(b.freqOther, 40) ? { freqOther: str(b.freqOther, 40) } : {}), ...(str(b.pen, 60) ? { pen: str(b.pen, 60) } : {}),
       status: FSTATS.includes(b.status) ? b.status : "open", createdAt,
     }));
   }

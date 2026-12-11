@@ -75,6 +75,7 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 
 - Mỗi người ghi lỗi của mình: mô tả, nhóm, tần suất lặp lại, mức độ lỗi, bài học rút ra và trạng thái (chưa khắc phục, đang sửa, đã khắc phục).
 - **Riêng tư tuyệt đối**: server chỉ trả nhật ký cho đúng người viết, người kia không thấy. Cũng cần `CODE_A` và `CODE_B` riêng như tab Tâm trạng.
+- Ô **Lỗi hôm nay** là dropdown gồm các lỗi bạn đã từng ghi (lỗi hay gặp lên đầu) và mục **Khác (tự điền)**. Lỗi mới điền xong sẽ tự thêm vào danh sách cho những lần sau. Có thêm ô **Mô tả lỗi**. Form không còn ô trạng thái (mặc định là chưa khắc phục); đổi sang đang sửa hoặc đã khắc phục ngay trên từng mục trong danh sách nhật ký.
 - Tần suất có mục **Khác (tự điền)**: gõ tần suất của bạn (ví dụ "2 lần mỗi tuần") và chọn mức gần nhất để tính điểm. Mỗi lỗi có thể ghi thêm **hình phạt** (chọn sẵn hoặc tự điền).
 - Sau khi ghi lỗi, ghi ngày không mắc lỗi hoặc đổi lỗi sang "đã khắc phục", web hiện pop-up động viên (lời viết sẵn của ứng dụng, không phải của người ấy), kèm so sánh với tuần trước.
 - **Lịch 30 ngày** (heatmap) màu theo ngày: xanh là dưới 3 lỗi nhẹ hoặc ngày không mắc lỗi; vàng là 1 lỗi mức vừa hoặc từ 3 lỗi nhẹ; cam là từ 2 lỗi mức vừa; đỏ là có lỗi nặng. Lỗi nhẹ nhưng lặp lại thường xuyên được tính là mức vừa. Có thống kê số ngày mỗi màu. Bấm một ngày, hoặc chọn ngày trong ô lọc ở phần Nhật ký, để xem chi tiết lỗi của ngày đó. Danh sách mặc định chỉ hiện 8 mục mới nhất, có nút Xem thêm.
