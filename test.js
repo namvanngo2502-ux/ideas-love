@@ -210,6 +210,9 @@ async function secure() {
   assert.equal((await call("POST", "ma-b", "B", { ...fl, freq: 5 })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...fl, sev: "2" })).s, 400);
   assert.equal((await call("POST", "ma-b", "B", { ...fl, date: day(1) })).s, 400);
+  r = await call("POST", "ma-b", "B", { ...fl, freqOther: " 2 lần mỗi tuần ", pen: "Xin lỗi trực tiếp", title: "Có tần suất riêng" });
+  assert.deepEqual([r.j.flaws[0].freqOther, r.j.flaws[0].pen, r.j.flaws[0].freq], ["2 lần mỗi tuần", "Xin lỗi trực tiếp", 2]);
+  await call("POST", "ma-b", "B", { action: "delflaw", id: r.j.flaws[0].id });
   r = await call("POST", "ma-b", "B", { ...fl, cat: "hack", status: "zzz" });
   assert.equal(r.s, 200);
   assert.equal(r.j.flaws.length, 1);
@@ -280,7 +283,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -353,6 +356,23 @@ function uiTests(m) {
   assert.deepEqual([50, 51, 150, 151, 301].map((v) => m.aqiInfo(v)[1]), [0, 1, 2, 3, 5]);
   assert.equal(m.wxTime("2026-12-10T13:45"), "13:45 10/12");
   assert.equal(m.wxTime(undefined), "");
+  // heatmap nhật ký
+  const hk = (sev, freq = 0, extra = {}) => ({ date: today, sev, freq, ...extra });
+  assert.deepEqual([[], [{ clean: true, date: today }], [hk(0), hk(1)], [hk(0), hk(1), hk(0)], [hk(2)], [hk(2), hk(2)], [hk(1, 3)], [hk(2), hk(3)], [hk(4)], [hk(3), hk(0)]].map(m.flawDayLevel), [null, 0, 0, 1, 1, 2, 1, 3, 3, 3]);
+  const hm = m.flawHeat([hk(3), hk(0, 0, { date: m.add(today, -1) }), { clean: true, date: m.add(today, -2) }, hk(2, 0, { date: m.add(today, -40) })], today);
+  assert.deepEqual([hm.cells.length, hm.cells[29].lv, hm.cells[28].lv, hm.cells[27].lv, hm.cells[0].lv, hm.counts], [30, 3, 0, 0, null, [2, 0, 0, 1]]);
+  // lời động viên nhật ký
+  const ck = (fs, kind, fl) => m.flawCheer(fs, today, kind, fl);
+  assert.equal(ck([hk(1)], "log").cat, "first");
+  assert.equal(ck([hk(1), hk(1, 0, { date: m.add(today, -1) })], "log").cat, "log");
+  assert.equal(ck([], "fixed").cat, "fixed");
+  assert.equal(ck([{ clean: true, date: today }], "clean").cat, "clean");
+  assert.equal(ck([0, 1, 2].map((i) => ({ clean: true, date: m.add(today, -i) })), "clean").cat, "streak");
+  const bad = [...[0, 1, 2].map((i) => hk(4, 4, { date: m.add(today, -i) })), ...[7, 8, 9].map((i) => hk(0, 0, { date: m.add(today, -i) }))];
+  assert.equal(ck(bad, "log").cat, "down");
+  assert.equal(ck([...[0, 1, 2].map((i) => hk(0, 0, { date: m.add(today, -i) })), ...[7, 8, 9].map((i) => hk(4, 4, { date: m.add(today, -i) }))], "log").cat, "up");
+  assert.equal(ck([hk(1)], "log", { pen: "Xin lỗi trực tiếp" }).pen, "Xin lỗi trực tiếp");
+  assert.equal(ck([hk(1)], "log", { pen: m.PEN[0] }).pen, "", "Không có thì không nhắc hình phạt");
   // nhật ký khuyết điểm
   const F = (date, freq, sev, extra = {}) => ({ date, freq, sev, cat: "cx", status: "open", ...extra });
   let fd = m.flawDays([F(today, 4, 4), F(today, 0, 0), { date: m.add(today, -1), clean: true }, F(m.add(today, -2), 1, 1)]);

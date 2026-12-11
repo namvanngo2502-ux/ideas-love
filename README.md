@@ -4,7 +4,7 @@ Web nhỏ cho hai người, có hai phần:
 
 - **Tổng quan:** trang mở đầu sau khi đăng nhập, gom kết quả của các tab vào một chỗ (đề đang chờ đoán, sao và quà, check-in của hai người kèm so sánh tuần, nhật ký của riêng bạn, tin chưa đọc, sự kiện sắp tới). Mỗi thẻ có nút Mở để vào tab chi tiết. Trang chỉ dùng dữ liệu mà bạn vốn được xem, nên nhật ký của người kia và check-in chưa được chia sẻ không hiện ở đây.
 - **Hẹn hò:** mỗi người ra đề hẹn hò theo từng ngày trong tuần, web tự sinh 5 gợi ý, người kia mở dần từng gợi ý để đoán. Đoán càng sớm càng nhiều sao, đoán trúng thì nhận phần thưởng.
-- **Tâm trạng:** phiếu check-in mỗi ngày, gồm lo lắng, suy nghĩ lặp lại, tập trung, hứng thú với từng sở thích (nghe nhạc, xem phim, mua sắm, đi dạo, du lịch, gọi cho gia đình), hứng thú với dự định sắp tới, năng lượng, giấc ngủ, ăn uống, thèm ăn, cơ thể, yếu tố kích hoạt (chọn nhiều), cảm giác được lắng nghe và câu an toàn. Web vẽ biểu đồ 30 ngày, so sánh 7 ngày gần nhất với 7 ngày trước, và gửi lời động viên kèm mức thay đổi so với lần check-in trước.
+- **Tâm trạng:** phiếu check-in mỗi ngày, gồm lo lắng, suy nghĩ lặp lại, tập trung, hứng thú với từng sở thích (nghe nhạc, xem phim, mua sắm, đi dạo, du lịch, gọi cho gia đình), hứng thú với dự định sắp tới, năng lượng, giấc ngủ, ăn uống, thèm ăn, cơ thể, yếu tố kích hoạt (chọn nhiều), cảm giác được lắng nghe và câu an toàn. Biểu đồ 30 ngày có một đường cho mỗi thành phần (bấm tên ở chú thích để ẩn hoặc hiện, chạm một ngày để xem điểm từng thành phần), so sánh 7 ngày gần nhất với 7 ngày trước, và gửi lời động viên kèm mức thay đổi so với lần check-in trước.
 - **Lời nhắn:** hai người nhắn cho nhau (tối đa 300 ký tự), có câu gợi ý sẵn, có huy hiệu tin chưa đọc.
 - **Cài đặt:** đặt tên cho Người A và Người B, bật tự động chia sẻ check-in cho người kia theo dõi, chỉnh sửa toàn bộ câu hỏi và các mức trả lời.
 
@@ -75,6 +75,9 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 
 - Mỗi người ghi lỗi của mình: mô tả, nhóm, tần suất lặp lại, mức độ lỗi, bài học rút ra và trạng thái (chưa khắc phục, đang sửa, đã khắc phục).
 - **Riêng tư tuyệt đối**: server chỉ trả nhật ký cho đúng người viết, người kia không thấy. Cũng cần `CODE_A` và `CODE_B` riêng như tab Tâm trạng.
+- Tần suất có mục **Khác (tự điền)**: gõ tần suất của bạn (ví dụ "2 lần mỗi tuần") và chọn mức gần nhất để tính điểm. Mỗi lỗi có thể ghi thêm **hình phạt** (chọn sẵn hoặc tự điền).
+- Sau khi ghi lỗi, ghi ngày không mắc lỗi hoặc đổi lỗi sang "đã khắc phục", web hiện pop-up động viên (lời viết sẵn của ứng dụng, không phải của người ấy), kèm so sánh với tuần trước.
+- **Lịch 30 ngày** (heatmap) màu theo ngày: xanh là dưới 3 lỗi nhẹ hoặc ngày không mắc lỗi; vàng là 1 lỗi mức vừa hoặc từ 3 lỗi nhẹ; cam là từ 2 lỗi mức vừa; đỏ là có lỗi nặng. Lỗi nhẹ nhưng lặp lại thường xuyên được tính là mức vừa. Có thống kê số ngày mỗi màu. Bấm một ngày để lọc nhật ký chi tiết của ngày đó, bấm lại để xem tất cả.
 - Điểm mỗi lỗi = (tần suất + 1) × (mức độ + 1), điểm cả ngày = tổng × 4, tối đa 100. Thấp hơn là tốt hơn.
 - Ngày không ghi gì **không** được tính là ngày tốt. Nếu thật sự không mắc lỗi, bấm "Hôm nay không mắc lỗi" để ngày đó được tính là 0 điểm.
 - So sánh tuần này với tuần trước chỉ hiện khi mỗi tuần có ít nhất 3 ngày đã ghi. Chênh từ 10 điểm trở lên mới tính là cải thiện hoặc nặng hơn.

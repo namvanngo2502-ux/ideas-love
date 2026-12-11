@@ -109,6 +109,19 @@ textarea{resize:vertical}
 .tabs.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tabs.t4 .tab{padding-left:.3rem;padding-right:.3rem;font-size:.85rem}
 .bdg{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;padding:0 .3em;border-radius:999px;background:var(--berry);color:#fff;font-size:.72rem;font-weight:800}
+.hwd,.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.hwd span{font-size:.7rem;text-align:center;opacity:.7}
+.hc{position:relative;aspect-ratio:1;min-height:34px;border-radius:8px;border:2px solid transparent;font:inherit;padding:0;display:flex;align-items:center;justify-content:center;color:#2b1a22;cursor:pointer}
+.hc.e{visibility:hidden}.hc b{font-size:.8rem}.hc i{position:absolute;right:3px;bottom:1px;font-size:.62rem;font-style:normal;font-weight:800}
+.hc.n{background:var(--lav-bg);color:inherit;opacity:.85}
+.hc.l0{background:#8fd3a8}.hc.l1{background:#f5d76e}.hc.l2{background:#f4a259}.hc.l3{background:#e5575b;color:#fff}
+.hc.on{border-color:var(--ink,#4a2a3a);box-shadow:0 0 0 2px var(--surface)}
+.hc:focus-visible{outline:2px solid var(--lav);outline-offset:1px}
+.hleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;margin:8px 0}.hleg span{display:inline-flex;align-items:center;gap:5px}.hleg .hc{width:16px;min-height:16px;aspect-ratio:1;border-radius:5px;cursor:default}
+.lg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.lgb{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.78rem;padding:4px 9px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
+.lgb[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.lgb:focus-visible{outline:2px solid var(--lav)}
 .ovl{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:6px}.spark{width:100%;max-width:240px;height:36px}.ov p{margin:0}
 .wx{display:flex;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
 .wx p{margin:0}.wxi{font-size:28px;line-height:1}.wxm{flex:1;min-width:0}
@@ -350,6 +363,45 @@ const FREQ=["Lần đầu","Hiếm khi","Thỉnh thoảng","Thường xuyên","G
 const SEV=["Rất nhẹ","Nhẹ","Vừa","Nặng","Rất nặng"];
 const FCAT=[["cx","Cảm xúc, nóng giận"],["gt","Giao tiếp, lời nói"],["tg","Thời gian, hẹn giờ"],["qt","Quan tâm, chăm sóc"],["cv","Công việc, trách nhiệm"],["sk","Sức khỏe, thói quen"],["kh","Khác"]];
 const FSTAT=[["open","Chưa khắc phục"],["fixing","Đang sửa"],["fixed","Đã khắc phục"]];
+const PEN=["Không có","Nhắc nhở bản thân","Xin lỗi trực tiếp","Làm việc nhà thay người ấy","Mời người ấy một món ngon","Góp vào quỹ phạt chung"];
+const FCHEER={
+first:[["Bước đầu tiên rất đáng quý","Dám nhìn thẳng vào điều chưa tốt là phần khó nhất. Bạn vừa làm được rồi."],["Bắt đầu là đã thắng một nửa","Nhật ký đầu tiên đã có. Từ đây mỗi ngày chỉ cần thành thật thêm một chút."]],
+log:[["Cảm ơn vì đã thành thật","Ghi lại không phải để tự trách mà để hiểu mình hơn. Mỗi dòng nhật ký là một lần bạn chọn tốt lên."],["Đã ghi lại rồi, nhẹ đi một chút nhé","Ai cũng có ngày chưa tốt. Điều làm nên khác biệt là bạn nhìn lại và rút kinh nghiệm."],["Mắc lỗi không làm bạn tệ đi","Biết mình sai ở đâu là cách nhanh nhất để sửa. Hãy làm đúng một điều nhỏ vào ngày mai."]],
+up:[["Bạn đang tiến bộ rõ rệt","Điểm lỗi tuần này thấp hơn tuần trước. Những cố gắng nhỏ mỗi ngày đang có kết quả."],["Cố gắng của bạn đang thấy được","So với tuần trước, lỗi nhẹ và ít lặp lại hơn. Hãy tự hào về điều đó."]],
+down:[["Tuần này hơi nặng, và vậy cũng không sao","Tiến bộ không đi thẳng một đường. Bạn vẫn đang ghi lại và nhìn thẳng vào nó, đó là điều quan trọng. Chọn một việc nhỏ để sửa trong ngày mai nhé."],["Vấp một chút không phải là quay về số 0","Hãy xem lại phần rút kinh nghiệm của những lần trước, rồi chọn một cách làm khác cho lần tới."]],
+clean:[["Một ngày nhẹ nhàng","Hôm nay bạn không mắc lỗi nào. Hãy nhớ cảm giác này và điều đã giúp bạn làm được."],["Ngày hôm nay thật đẹp","Không có lỗi nào được ghi lại. Cảm ơn bạn đã cố gắng cẩn thận."]],
+streak:[["Chuỗi ngày tuyệt vời","Bạn đã có nhiều ngày liên tiếp không mắc lỗi. Hãy giữ nhịp này nhé."]],
+fixed:[["Một khuyết điểm đã được khắc phục","Thay đổi một thói quen thật sự không dễ. Hãy tự thưởng cho mình một điều nhỏ."],["Bạn đã làm được","Từ một lỗi hay lặp lại thành một thói quen mới. Đó là sự trưởng thành."]]
+};
+// Màu từng ngày. Mức của một lỗi: nặng (độ nặng, rất nặng) là 3; vừa là 2, hoặc lỗi nhẹ nhưng lặp lại thường xuyên; còn lại là nhẹ.
+// Ngày: đỏ nếu có lỗi nặng; cam nếu từ 2 lỗi vừa; vàng nếu 1 lỗi vừa hoặc từ 3 lỗi nhẹ; xanh nếu dưới 3 lỗi nhẹ hoặc ngày bấm "không mắc lỗi".
+const FLV=["Xanh","Vàng","Cam","Đỏ"];
+const flawLv=f=>f.sev>=3?3:f.sev===2||f.freq>=3?2:1;
+function flawDayLevel(list){
+  const r=list.filter(f=>!f.clean);
+  if(!r.length)return list.length?0:null;
+  const lv=r.map(flawLv),m=lv.filter(x=>x===2).length;
+  return lv.includes(3)?3:m>=2?2:m===1||r.length>=3?1:0;
+}
+// 30 ngày gần nhất, ô nào chưa ghi gì có lv là null; counts đếm số ngày mỗi màu.
+function flawHeat(fs,today){
+  const cells=[],counts=[0,0,0,0];
+  for(let i=29;i>=0;i--){
+    const d=add(today,-i),l=fs.filter(f=>f.date===d),lv=flawDayLevel(l);
+    cells.push({date:d,lv,n:l.filter(f=>!f.clean).length});
+    if(lv!==null)counts[lv]++;
+  }
+  return{cells,counts};
+}
+// Lời động viên cho nhật ký: kind là log (vừa ghi lỗi), clean (ngày không mắc lỗi) hoặc fixed (lỗi vừa đổi sang đã khắc phục).
+function flawCheer(fs,today,kind,flaw){
+  const w=flawWeekly(fs,today),real=fs.filter(f=>!f.clean);
+  let streak=0;for(let d=today;fs.some(f=>f.date===d&&f.clean)&&!fs.some(f=>f.date===d&&!f.clean);d=add(d,-1))streak++;
+  const cat=kind==="fixed"?"fixed":kind==="clean"?(streak>=3?"streak":"clean"):w.status==="up"?"up":w.status==="down"?"down":real.length<=1?"first":"log";
+  const L=FCHEER[cat],[title,body]=L[(fs.length+parseInt(today.slice(-2),10))%L.length];
+  const pen=kind==="log"&&flaw&&flaw.pen&&flaw.pen!==PEN[0]?flaw.pen:"";
+  return{cat,title,body:cat==="streak"?`${streak} ngày liên tiếp không mắc lỗi. `+body:body,status:w.status,delta:w.delta,streak,pen};
+}
 const flawW=f=>(f.freq+1)*(f.sev+1); // 1 đến 25
 // Mỗi ngày có ghi nhật ký cho một điểm 0-100 (tổng trọng số các lỗi, tối đa 100); ngày bấm "không mắc lỗi" là 0.
 function flawDays(fs){
@@ -404,7 +456,7 @@ const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -530,7 +582,8 @@ function render(reset){
   const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:"",pos=fid?a.selectionStart:0;
   const v={};
   if(!reset)app.querySelectorAll("input[id],select[id],textarea[id]").forEach(e=>v[e.id]=e.value);
-  app.innerHTML=view()+(showEv&&authed?evPopup():"");nameText();
+  app.innerHTML=view()+(showEv&&authed?evPopup():"")+(fcheer&&authed&&!showEv?fcheerHtml():"");nameText();
+  if(fcheer&&!showEv){const x=$("fcx");if(x)x.focus()}
   if(showEv&&!evFocused){const x=$("evx");if(x){x.focus();evFocused=true}}
   for(const k in v){const e=$(k);if(e)e.value=v[k]}
   if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
@@ -649,6 +702,7 @@ function msgView(){
 }
 const blank=d=>({date:d,scores:{},notes:{},triggers:[],safety:null,shared:!!pref.autoShare,shareSafety:!!(pref.autoShare&&pref.autoSafety)});
 const ownEntries=()=>checkins.filter(c=>c.who===uid);
+const ownEntriesOrPartner=d=>mtab==='partner'?checkins.find(c=>c.who!==uid&&c.date===d):checkins.find(c=>c.who===uid&&c.date===d);
 function loadDraft(d){
   const e=ownEntries().find(x=>x.date===d);
   draft=e?{date:d,scores:{...e.scores},notes:{...e.notes},triggers:[...trigOf(e)],safety:e.safety||null,shared:!!e.shared,shareSafety:!!e.shareSafety}:blank(d);
@@ -728,34 +782,40 @@ function ccopy(){
 }
 
 const CHIP={up:["↑ Tốt lên","up"],down:["↓ Kém đi","down"],same:["→ Ổn định","same"],na:["—","na"]};
+// Biểu đồ nhiều đường: mỗi thành phần một đường, bấm chú thích để ẩn hoặc hiện. Mọi thang đều 0 (tệ nhất) đến 100 (tốt nhất).
+const SCOL=["#e8456f","#1b7fbf","#2e9e6b","#d98a00","#8a5cc2","#c4501c","#0f9aa8","#7a8a1f","#b3438f","#5d6bb8","#8c6d4a","#6b7280"];
+const SDASH=["","","","","","6 3","6 3","6 3","2 3","2 3","2 3","2 3"];
+function seriesOf(es){
+  const as=aspects().map((a,k)=>({key:a.key,label:a.label,col:SCOL[k%12],dash:SDASH[k%12],f:e=>{const v=aspVal(e,a);return v===null?null:v*25}}));
+  return as.concat([{key:"all",label:"Chỉ số ổn định (tổng hợp)",col:"var(--ink,#5b3a4a)",dash:"1 0",f:dayIdx,bold:true}]);
+}
 function chart(es){
-  const from=add(today,-29),pts=[];
-  for(let i=0;i<30;i++){const d=add(from,i),e=es.find(x=>x.date===d),v=e?metricOf(e,metric):null;if(v!==null)pts.push({i,d,v})}
-  if(pts.length<2)return`<p class="hint">Cần ít nhất 2 ngày check-in để vẽ biểu đồ.</p>`;
-  const W=320,H=150,l=32,r=10,t=10,b=24,step=(W-l-r)/29,X=i=>l+i/29*(W-l-r),Y=v=>t+(1-v/100)*(H-t-b);
+  const from=add(today,-29),days=[];
+  for(let i=0;i<30;i++){const d=add(from,i),e=es.find(x=>x.date===d);if(e)days.push({i,d,e})}
+  if(days.length<2)return`<p class="hint">Cần ít nhất 2 ngày check-in để vẽ biểu đồ.</p>`;
+  const S=seriesOf(es),W=320,H=170,l=32,r=10,t=10,b=24,step=(W-l-r)/29,X=i=>l+i/29*(W-l-r),Y=v=>t+(1-v/100)*(H-t-b);
   const grid=[0,50,100].map(v=>`<line class="grid" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="axt" x="${l-6}" y="${Y(v)+3}" text-anchor="end">${v}</text>`).join("");
-  const line=pts.map(p=>X(p.i).toFixed(1)+","+Y(p.v).toFixed(1)).join(" ");
-  const dots=pts.map((p,k)=>{const x=X(p.i).toFixed(1),y=Y(p.v).toFixed(1),v=Math.round(p.v);
-    return`<circle class="pt${k===pts.length-1?" last":""}" cx="${x}" cy="${y}" r="${k===pts.length-1?5:3.5}"/><rect class="hit" x="${(X(p.i)-step/2).toFixed(1)}" y="${t}" width="${step.toFixed(1)}" height="${H-t-b}" tabindex="0" role="button" data-act="pt" data-d="${p.d}" data-v="${v}" aria-label="${esc(long(p.d))}: ${v} trên 100"><title>${esc(long(p.d))}: ${v}</title></rect>`}).join("");
-  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(metricName())} 30 ngày gần nhất, từ ${Math.round(pts[0].v)} đến ${Math.round(pts[pts.length-1].v)}">${grid}<polyline class="ln" points="${line}"/>${dots}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
-  <p class="hint" id="ptinfo" aria-live="polite">Chạm vào một điểm để xem chỉ số từng ngày.</p>`;
+  const lines=S.filter(s=>!hid.has(s.key)).map(s=>{
+    const pts=days.map(x=>({x:X(x.i),v:s.f(x.e)})).filter(p=>p.v!==null);
+    if(!pts.length)return"";
+    return`<polyline class="sl" fill="none" stroke="${s.col}" stroke-width="${s.bold?3:2}" ${s.dash&&s.dash!=="1 0"?`stroke-dasharray="${s.dash}"`:""} points="${pts.map(p=>p.x.toFixed(1)+","+Y(p.v).toFixed(1)).join(" ")}"/>`+pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.2" fill="${s.col}"/>`).join("");
+  }).join("");
+  const hits=days.map(x=>`<rect class="hit" x="${(X(x.i)-step/2).toFixed(1)}" y="${t}" width="${step.toFixed(1)}" height="${H-t-b}" tabindex="0" role="button" data-act="mpt" data-d="${x.d}" aria-label="Xem các chỉ số ngày ${esc(long(x.d))}"><title>${esc(long(x.d))}</title></rect>`).join("");
+  const leg=S.map(s=>`<button type="button" class="lgb" data-act="lg" data-k="${esc(s.key)}" aria-pressed="${!hid.has(s.key)}"><svg width="22" height="8" aria-hidden="true"><line x1="1" x2="21" y1="4" y2="4" stroke="${s.col}" stroke-width="${s.bold?3:2}" ${s.dash&&s.dash!=="1 0"?`stroke-dasharray="${s.dash}"`:""}/></svg>${esc(s.label)}</button>`).join("");
+  return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Các thành phần tâm trạng trong 30 ngày gần nhất, càng cao càng tốt">${grid}${lines}${hits}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
+  <div class="lg" role="group" aria-label="Chú thích, bấm để ẩn hoặc hiện từng đường">${leg}</div>
+  <p class="hint" id="ptinfo" aria-live="polite">Chạm vào một ngày để xem điểm của từng thành phần. Bấm tên ở chú thích để ẩn hoặc hiện đường.</p>`;
 }
 function trendHtml(es){
-  if(!metricOptions().some(o=>o[0]===metric))metric="all";
   const w=weekly(es,today),[ct,cc]=CHIP[w.status],dr=w.ok?Math.round(w.delta):0;
   const sum=w.ok
     ?`<div class="row" style="justify-content:space-between"><p>7 ngày gần nhất <b>${Math.round(w.cur.idx)}</b> (${w.cur.n} ngày) · 7 ngày trước <b>${Math.round(w.prev.idx)}</b> (${w.prev.n} ngày)</p><span class="chip2 ${cc}">${ct} ${dr>0?"+":""}${dr}</span></div>`
     :`<p class="hint">Cần ít nhất 3 ngày check-in mỗi tuần để so sánh. 7 ngày gần nhất có ${w.cur.n} ngày, 7 ngày trước đó có ${w.prev.n} ngày.</p>`;
-  const rows=[...es].filter(e=>metricOf(e,metric)!==null).slice(-14).reverse().map(e=>`<tr><td>${esc(long(e.date))}</td><td>${Math.round(metricOf(e,metric))}</td></tr>`).join("");
-  const items=w.items.map(x=>{const [t,c]=CHIP[x.status],pct=x.cur===null?0:Math.round(x.cur/4*100);
-    return`<div class="trow"><span class="tl">${esc(x.a.label)}</span><span class="bar" role="img" aria-label="${x.cur===null?"Chưa có dữ liệu":"Mức tốt "+x.cur.toFixed(1)+" trên 4"}"><i style="width:${pct}%"></i></span><span class="chip2 ${c}">${t}</span></div>`}).join("");
+  const S=seriesOf(es),rows=[...es].filter(e=>dayIdx(e)!==null).slice(-14).reverse().map(e=>`<tr><td>${esc(long(e.date))}</td>${S.map(s=>{const v=s.f(e);return`<td>${v===null?"—":Math.round(v)}</td>`}).join("")}</tr>`).join("");
   const tc=triggerCounts(es,today);
   return`${sum}
-  <div><label for="cm">Xem biểu đồ theo</label><select id="cm">${metricOptions().map(([k,l])=>`<option value="${esc(k)}"${metric===k?" selected":""}>${esc(l)}</option>`).join("")}</select></div>
-  <h3>${esc(metricName())} 30 ngày</h3>${chart(es)}
-  <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th><th>${esc(metricName())}</th></tr></thead><tbody>${rows}</tbody></table></div></details>
-  <h3>Từng mặt trong 7 ngày gần nhất</h3><div class="items">${items}</div>
-  <p class="hint">Thanh càng dài càng tốt. Mọi câu đều xếp từ tiêu cực (mức 0) đến tích cực (mức 4). Nhãn so với 7 ngày trước đó.</p>
+  <h3>Các thành phần trong 30 ngày</h3>${chart(es)}
+  <details><summary>Xem dạng bảng</summary><div class="tw"><table class="tbl"><thead><tr><th>Ngày</th>${S.map(s=>`<th>${esc(s.label.replace(/ \(tổng hợp\)$/,""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></details>
   ${tc.length?`<h3>Yếu tố kích hoạt trong 14 ngày</h3><div class="chips">${tc.map(([k,n])=>`<span class="chip2">${esc(trigL()[k]||k)} · ${n} ngày</span>`).join("")}</div>`:""}
   ${lowStretch(es,today)?`<div class="sup"><p>Trong hai tuần gần đây chỉ số phần lớn dưới 50. Đây chưa phải chẩn đoán, nhưng nên cân nhắc gặp bác sĩ hoặc chuyên gia sức khỏe tâm thần để được đánh giá, nhất là khi mất hứng thú, khó tập trung hay triệu chứng cơ thể kéo dài nhiều tuần.</p></div>`:""}
   <p class="hint">Biểu đồ từ 0 đến 100, càng cao càng tốt. Chỉ số ổn định là trung bình các mặt bạn đã trả lời; các sở thích gộp thành một mặt, ăn uống và thèm ăn gộp thành một mặt để không lấn át các mặt khác. Yếu tố kích hoạt và câu an toàn không tính điểm. Hãy xem xu hướng theo tuần, đừng kết luận từ một ngày. Công cụ này giúp quan sát và trao đổi, không thay thế đánh giá của chuyên gia.</p>`;
@@ -796,7 +856,6 @@ function moodView(){
   return h+(own.length?`<section class="card"><p class="eyebrow">Theo dõi sự cải thiện</p><h2>Tiến triển của bạn</h2>${trendHtml(own)}<h3>Câu trả lời gần đây</h3><ul class="elist">${[...own].reverse().slice(0,14).map(entryRow).join("")}</ul></section>`:msg("Chưa có check-in nào","Hãy làm check-in đầu tiên ở tab Hôm nay. Sau vài ngày, biểu đồ và so sánh theo tuần sẽ hiện ở đây."));
 }
 
-const metricName=()=>((metricOptions().find(o=>o[0]===metric)||[])[1]||"Chỉ số ổn định").replace(/^– /,"").replace(/ \(gộp\)$/,"");
 // Thay "Người ấy" bằng tên người kia trong chữ hiển thị, trừ ghi chú và câu đoán do người dùng gõ.
 function nameText(){
   const pn=names[uid==="A"?"B":"A"];
@@ -947,7 +1006,7 @@ app.addEventListener("input",ev=>{
 });
 app.addEventListener("change",ev=>{
   const t=ev.target;
-  if(t.id==="cm"){metric=t.value;render();return}
+  if(t.id==="ff"||t.id==="fp"){render();return}
     if(t.id==="pa"||t.id==="pb"){
     const auto=$("pa").checked,safe=auto&&$("pb").checked;
     $("pb").disabled=!auto;if(!auto)$("pb").checked=false;
@@ -974,12 +1033,30 @@ function flawChart(days){
   return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mức ảnh hưởng của lỗi 30 ngày gần nhất, từ ${Math.round(pts[0].v)} đến ${Math.round(pts[pts.length-1].v)}">${grid}<polyline class="ln" points="${line}"/>${dots}<text class="axt" x="${l}" y="${H-6}">${dm(from)}</text><text class="axt" x="${W-r}" y="${H-6}" text-anchor="end">Hôm nay</text></svg>
   <p class="hint" id="fptinfo" aria-live="polite">Chạm vào một điểm để xem từng ngày. Điểm càng thấp càng tốt.</p>`;
 }
+function heatHtml(){
+  const h=flawHeat(flaws,today),first=parse(h.cells[0].date).getDay(),lead=(first+6)%7,names=["Xanh","Vàng","Cam","Đỏ"];
+  const cells=Array.from({length:lead},()=>`<span class="hc e"></span>`).concat(h.cells.map(c=>{
+    const nm=c.lv===null?"chưa ghi":names[c.lv].toLowerCase(),on=ffil===c.date;
+    return`<button type="button" class="hc ${c.lv===null?"n":"l"+c.lv}${on?" on":""}" data-act="hday" data-d="${c.date}" aria-pressed="${on}" aria-label="${esc(long(c.date))}: ${nm}${c.n?", "+c.n+" lỗi":""}"><b>${parse(c.date).getDate()}</b>${c.n?`<i>${c.n}</i>`:""}</button>`;
+  })).join("");
+  return`<p class="eyebrow">Lịch 30 ngày qua</p>
+  <div class="hwd" aria-hidden="true">${["T2","T3","T4","T5","T6","T7","CN"].map(x=>`<span>${x}</span>`).join("")}</div>
+  <div class="heat" role="group" aria-label="Lịch mức độ lỗi 30 ngày, bấm một ngày để xem chi tiết">${cells}</div>
+  <div class="hleg">${names.map((n,i)=>`<span><i class="hc l${i}"></i>${n}: <b>${h.counts[i]}</b> ngày</span>`).join("")}<span><i class="hc n"></i>Chưa ghi</span></div>
+  <p class="hint">Xanh: dưới 3 lỗi nhẹ hoặc ngày không mắc lỗi. Vàng: 1 lỗi mức vừa, hoặc từ 3 lỗi nhẹ. Cam: từ 2 lỗi mức vừa. Đỏ: có lỗi nặng. Lỗi nhẹ nhưng lặp lại thường xuyên được tính là mức vừa. Số nhỏ trong ô là số lỗi của ngày.</p>`;
+}
+function fcheerHtml(){
+  const c=fcheer,chip=c.delta===null?"":`<span class="chip2 ${c.status==="up"?"up":c.status==="down"?"down":"same"}">${c.delta>0?"+":""}${Math.round(c.delta)} điểm so với tuần trước</span>`;
+  return`<div class="modal"><div class="bk" data-act="fcclose"></div><section class="dlg cheer" role="dialog" aria-modal="true" aria-labelledby="fch">${stickerSvg(c.cat==="down"||c.cat==="log"?"om":c.cat==="first"?"yeu":"coll",88)}<h2 id="fch">${esc(c.title)}</h2>
+  <p>${esc(c.body)}</p>${chip?`<p class="row">${chip}</p>`:""}${c.pen?`<p class="hint">Hình phạt bạn đã chọn: <b>${esc(c.pen)}</b>. Thực hiện nhẹ nhàng, xong là cho qua nhé.</p>`:""}
+  <p class="hint">Lời động viên viết sẵn của ứng dụng.</p><button class="btn" id="fcx" data-act="fcclose">Mình sẽ tiếp tục cố gắng</button></section></div>`;
+}
 function diaryView(){
   const days=flawDays(flaws),w=flawWeekly(flaws,today),st=flawStats(flaws,today);
   const chip=w.ok?{up:["↑ Cải thiện","up"],down:["↓ Nặng hơn","down"],same:["→ Ổn định","same"]}[w.status]:["—","na"];
   const cl=Object.fromEntries(FCAT),sl=Object.fromEntries(FSTAT),max=Math.max(1,...st.cats.map(c=>c[1]));
-  const list=[...flaws].sort((a,b)=>a.date===b.date?b.createdAt-a.createdAt:a.date<b.date?1:-1).slice(0,50);
-  const cleanToday=flaws.some(f=>f.date===today&&f.clean);
+  const list=flaws.filter(f=>!ffil||f.date===ffil).sort((a,b)=>a.date===b.date?b.createdAt-a.createdAt:a.date<b.date?1:-1).slice(0,50);
+  const cleanToday=flaws.some(f=>f.date===today&&f.clean),fo=($("ff")||{}).value==="o",fp=($("fp")||{}).value==="o";
   return`${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
   <section class="card"><p class="eyebrow">Nhật ký khuyết điểm</p><h2>Ghi lại để tốt hơn mỗi ngày</h2>
   <p class="hint">Chỉ mình bạn thấy nhật ký này, người ấy không xem được. Ghi thẳng thắn, không tự trách: mục đích là rút kinh nghiệm.</p>
@@ -987,8 +1064,12 @@ function diaryView(){
   <div><label for="ft">Lỗi hôm nay là gì?</label><textarea id="ft" rows="2" maxlength="100" placeholder="Ví dụ: Nói lớn tiếng khi đang mệt"></textarea></div>
   <div class="grid2"><div><label for="fc">Nhóm lỗi</label><select id="fc">${fopt(FCAT,"","Chọn nhóm")}</select></div>
   <div><label for="fst">Trạng thái</label><select id="fst">${fopt(FSTAT,"open","")}</select></div></div>
-  <div class="grid2"><div><label for="ff">Tần suất lặp lại</label><select id="ff">${fopt(FREQ,"","Chọn mức")}</select></div>
+  <div class="grid2"><div><label for="ff">Tần suất lặp lại</label><select id="ff">${fopt(FREQ,"","Chọn mức")}<option value="o">Khác (tự điền)</option></select></div>
   <div><label for="fs">Mức độ của lỗi</label><select id="fs">${fopt(SEV,"","Chọn mức")}</select></div></div>
+  ${fo?`<div class="grid2"><div><label for="ffo">Tần suất của bạn</label><input id="ffo" maxlength="40" autocomplete="off" placeholder="Ví dụ: 2 lần mỗi tuần"></div>
+  <div><label for="ffe">Tính điểm như mức</label><select id="ffe">${fopt(FREQ,"","Chọn mức gần nhất")}</select></div></div>`:""}
+  <div><label for="fp">Hình phạt cho lỗi này</label><select id="fp">${fopt(PEN.map(x=>[x,x]),"","Chọn hình phạt (không bắt buộc)")}<option value="o">Khác (tự điền)</option></select></div>
+  ${fp?`<div><label for="fpo">Hình phạt của bạn</label><input id="fpo" maxlength="60" autocomplete="off" placeholder="Ví dụ: Không xem phim tối nay"></div>`:""}
   <div><label for="fl">Rút kinh nghiệm: lần sau mình sẽ làm gì?</label><textarea id="fl" rows="3" maxlength="300" placeholder="Ví dụ: Dừng lại hít thở trước khi trả lời"></textarea></div>
   <div class="row"><button class="btn" data-act="fsave">Lưu vào nhật ký</button><button class="btn alt" data-act="fclean"${cleanToday?" disabled":""}>Hôm nay không mắc lỗi</button></div></section>
   <section class="card"><p class="eyebrow">Tiến triển</p><h2>Mức ảnh hưởng của lỗi</h2>
@@ -996,9 +1077,9 @@ function diaryView(){
   ${flawChart(days)}
   <p class="hint">Điểm mỗi ngày gộp tần suất và mức độ của các lỗi trong ngày (0 là không có lỗi, 100 là rất nặng và lặp lại thường xuyên). Ngày bấm "không mắc lỗi" tính là 0. Hãy ghi đều đặn, vì ngày không ghi không được tính là ngày tốt.</p>
   ${st.total?`<p class="eyebrow">Đã khắc phục</p><p><b>${st.fixed}</b>/${st.total} lỗi đã khắc phục, ${st.fixing} lỗi đang sửa.</p>`:""}
-  ${st.cats.length?`<p class="eyebrow">Nhóm lỗi 30 ngày qua</p>${st.cats.map(([k,n])=>`<div class="fbar"><span style="min-width:9em">${esc(cl[k]||k)}</span><i style="width:${Math.round(n/max*50)}%"></i><b>${n}</b></div>`).join("")}`:""}</section>
-  <section class="card"><h3>Nhật ký</h3>${list.length?`<ul class="mlist">${list.map((f,i)=>f.clean?`<li class="bub me"><div class="row" style="justify-content:space-between"><b>${esc(dm(f.date))}: không mắc lỗi</b><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div></li>`:`<li class="bub me"><div class="row" style="justify-content:space-between"><small>${esc(dm(f.date))} · ${esc(cl[f.cat]||"Khác")}</small><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div>
-  <p class="msgtxt"><b>${esc(f.title)}</b></p><small>Tần suất: ${esc(FREQ[f.freq])} · Mức độ: ${esc(SEV[f.sev])}</small>
+  ${heatHtml()}</section>
+  <section class="card" id="flist"><div class="row" style="justify-content:space-between"><h3>Nhật ký${ffil?" ngày "+esc(long(ffil)):""}</h3>${ffil?`<button class="btn alt sm" data-act="hday" data-d="${ffil}">Xem tất cả</button>`:""}</div>${list.length?`<ul class="mlist">${list.map((f,i)=>f.clean?`<li class="bub me"><div class="row" style="justify-content:space-between"><b>${esc(dm(f.date))}: không mắc lỗi</b><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div></li>`:`<li class="bub me"><div class="row" style="justify-content:space-between"><small>${esc(dm(f.date))} · ${esc(cl[f.cat]||"Khác")}</small><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div>
+  <p class="msgtxt"><b>${esc(f.title)}</b></p><small>Tần suất: ${f.freqOther?esc(f.freqOther)+" (tính như “"+esc(FREQ[f.freq])+"”)":esc(FREQ[f.freq])} · Mức độ: ${esc(SEV[f.sev])}${f.pen?" · Hình phạt: "+esc(f.pen):""}</small>
   <label class="sr" for="fe-${i}">Rút kinh nghiệm</label><textarea id="fe-${i}" rows="2" maxlength="300" class="msgtxt" placeholder="Rút kinh nghiệm (bổ sung sau cũng được)">${esc(f.lesson||"")}</textarea>
   <div class="row"><label class="sr" for="fq-${i}">Trạng thái</label><select id="fq-${i}" data-fs="${esc(f.id)}">${fopt(FSTAT,f.status,"").replace('<option value=""></option>',"")}</select><button class="btn alt sm" data-act="flsave" data-id="${esc(f.id)}" data-i="${i}">Lưu rút kinh nghiệm</button></div></li>`).join("")}</ul>`:'<p class="hint">Chưa có mục nào.</p>'}</section>`;
 }
@@ -1054,9 +1135,11 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;fcheer=null;ffil=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
+  else if(a==="fcclose"){fcheer=null;render()}
+  else if(a==="hday"){ffil=ffil===b.dataset.d?null:b.dataset.d;render();if(ffil){const x=$("flist");if(x)x.scrollIntoView({block:"nearest"})}}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
   else if(a==="mst"){act({action:"sendmsg",sticker:b.dataset.s}).then(ok=>{if(ok){mmsg="Đã gửi sticker.";render(true)}})}
   else if(a==="mpre"){const t=$("mtext");t.value=PRESETS[+b.dataset.i];t.focus()}
@@ -1074,12 +1157,20 @@ app.addEventListener("click",e=>{
     const title=$("ft").value.trim(),freq=$("ff").value,sev=$("fs").value,date=$("fdt").value||today;
     if(!title){err="Hãy mô tả lỗi.";render();return}
     if(freq===""||sev===""){err="Hãy chọn tần suất và mức độ.";render();return}
-    err="";act({action:"addflaw",date,title,cat:$("fc").value||"kh",freq:+freq,sev:+sev,lesson:$("fl").value.trim(),status:$("fst").value||"open"}).then(ok=>{if(ok){mmsg="Đã ghi vào nhật ký.";render(true)}});
+    let lv=freq,fother="";
+    if(freq==="o"){fother=($("ffo")||{}).value?$("ffo").value.trim():"";lv=($("ffe")||{}).value;if(!fother||lv===""||lv===undefined){err="Hãy tự điền tần suất và chọn mức gần nhất để tính điểm.";render();return}}
+    const ps=$("fp").value,pen=ps==="o"?(($("fpo")||{}).value||"").trim():ps;
+    if(ps==="o"&&!pen){err="Hãy điền hình phạt, hoặc chọn một hình phạt có sẵn.";render();return}
+    err="";act({action:"addflaw",date,title,cat:$("fc").value||"kh",freq:+lv,freqOther:fother,pen,sev:+sev,lesson:$("fl").value.trim(),status:$("fst").value||"open"}).then(ok=>{if(ok){mmsg="Đã ghi vào nhật ký.";const nf=flaws.filter(f=>!f.clean).sort((x,y)=>y.createdAt-x.createdAt)[0];fcheer=flawCheer(flaws,today,"log",nf);render(true)}});
   }
-  else if(a==="fclean"){act({action:"cleanday",date:$("fdt").value||today}).then(ok=>{if(ok){mmsg="Đã ghi nhận một ngày không mắc lỗi.";render(true)}})}
+  else if(a==="fclean"){act({action:"cleanday",date:$("fdt").value||today}).then(ok=>{if(ok){mmsg="Đã ghi nhận một ngày không mắc lỗi.";fcheer=flawCheer(flaws,today,"clean");render(true)}})}
   else if(a==="flsave"){act({action:"editflaw",id:b.dataset.id,lesson:$("fe-"+b.dataset.i).value}).then(ok=>{if(ok){mmsg="Đã lưu rút kinh nghiệm.";render()}})}
   else if(a==="fdel"){if(fdel!==b.dataset.id){fdel=b.dataset.id;render();return}fdel=null;act({action:"delflaw",id:b.dataset.id}).then(ok=>{if(ok){mmsg="Đã xoá mục nhật ký.";render()}})}
-  else if(a==="pt"){const i=$("ptinfo");if(i)i.textContent=long(b.dataset.d)+": chỉ số "+b.dataset.v+"/100"}
+  else if(a==="mpt"){
+    const e=ownEntriesOrPartner(b.dataset.d),i=$("ptinfo");
+    if(i&&e)i.textContent=long(b.dataset.d)+": "+seriesOf([]).filter(s=>!hid.has(s.key)).map(s=>{const v=s.f(e);return s.label.replace(/ \(tổng hợp\)$/,"")+" "+(v===null?"—":Math.round(v))}).join(" · ")
+  }
+  else if(a==="lg"){hid.has(b.dataset.k)?hid.delete(b.dataset.k):hid.add(b.dataset.k);render()}
   else if(a==="pick"){sel=b.dataset.d;err="";delAsk=null;render(true)}
   else if(a==="tab"){tab=b.dataset.tab;err="";delAsk=null;render(true)}
   else if(a==="prev"||a==="next"){const n=a==="prev"?-7:7;wk=add(wk,n);sel=add(sel,n);err="";render(true)}
@@ -1097,7 +1188,7 @@ app.addEventListener("click",e=>{
 app.addEventListener("input",e=>{if(e.target.closest("#frm"))preview();const n=e.target.dataset&&e.target.dataset.n;if(n&&draft)draft.notes[n]=e.target.value});
 app.addEventListener("change",e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.fs){act({action:"editflaw",id:t.dataset.fs,status:t.value}).then(ok=>{if(ok){mmsg="Đã cập nhật trạng thái.";render()}});return}
+  if(t.dataset&&t.dataset.fs){act({action:"editflaw",id:t.dataset.fs,status:t.value}).then(ok=>{if(ok){mmsg="Đã cập nhật trạng thái.";if(t.value==="fixed")fcheer=flawCheer(flaws,today,"fixed");render()}});return}
   if(t.type==="checkbox"&&t.name==="trigger"&&draft){
     const on=t.checked,v=t.value;
     draft.triggers=draft.triggers.filter(x=>x!==v&&(v==="none"?false:x!=="none"));
@@ -1117,6 +1208,7 @@ app.addEventListener("change",e=>{
 app.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&showEv){showEv=false;stopSong();render();return}
   if(e.key==="Escape"&&showCheer){showCheer=false;render();return}
+  if(e.key==="Escape"&&fcheer){fcheer=null;render();return}
   if(e.target.classList&&e.target.classList.contains("hit")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}));return}
   if(e.key!=="Enter")return;
   if(e.target.id==="gtext"){e.preventDefault();guess(e.target.dataset.id)}
