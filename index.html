@@ -456,7 +456,7 @@ const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,fmore=false,resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -585,7 +585,7 @@ function render(reset){
   app.innerHTML=view()+(showEv&&authed?evPopup():"")+(fcheer&&authed&&!showEv?fcheerHtml():"");nameText();
   if(fcheer&&!showEv){const x=$("fcx");if(x)x.focus()}
   if(showEv&&!evFocused){const x=$("evx");if(x){x.focus();evFocused=true}}
-  for(const k in v){const e=$(k);if(e)e.value=v[k]}
+  for(const k in v){const e=$(k);if(e&&k!=="ffd")e.value=v[k]} // #ffd luôn theo biến ffil
   if(fid&&!reset){const e=$(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
   if($("pv"))preview();
 }
@@ -1007,6 +1007,7 @@ app.addEventListener("input",ev=>{
 app.addEventListener("change",ev=>{
   const t=ev.target;
   if(t.id==="ff"||t.id==="fp"){render();return}
+  if(t.id==="ffd"){ffil=t.value||null;render();return}
     if(t.id==="pa"||t.id==="pb"){
     const auto=$("pa").checked,safe=auto&&$("pb").checked;
     $("pb").disabled=!auto;if(!auto)$("pb").checked=false;
@@ -1055,7 +1056,8 @@ function diaryView(){
   const days=flawDays(flaws),w=flawWeekly(flaws,today),st=flawStats(flaws,today);
   const chip=w.ok?{up:["↑ Cải thiện","up"],down:["↓ Nặng hơn","down"],same:["→ Ổn định","same"]}[w.status]:["—","na"];
   const cl=Object.fromEntries(FCAT),sl=Object.fromEntries(FSTAT),max=Math.max(1,...st.cats.map(c=>c[1]));
-  const list=flaws.filter(f=>!ffil||f.date===ffil).sort((a,b)=>a.date===b.date?b.createdAt-a.createdAt:a.date<b.date?1:-1).slice(0,50);
+  const full=flaws.filter(f=>!ffil||f.date===ffil).sort((a,b)=>a.date===b.date?b.createdAt-a.createdAt:a.date<b.date?1:-1).slice(0,50),list=ffil||fmore?full:full.slice(0,8);
+  const fd=[...new Set([...flaws.map(f=>f.date),...(ffil?[ffil]:[])])].sort().reverse();
   const cleanToday=flaws.some(f=>f.date===today&&f.clean),fo=($("ff")||{}).value==="o",fp=($("fp")||{}).value==="o";
   return`${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
   <section class="card"><p class="eyebrow">Nhật ký khuyết điểm</p><h2>Ghi lại để tốt hơn mỗi ngày</h2>
@@ -1078,10 +1080,10 @@ function diaryView(){
   <p class="hint">Điểm mỗi ngày gộp tần suất và mức độ của các lỗi trong ngày (0 là không có lỗi, 100 là rất nặng và lặp lại thường xuyên). Ngày bấm "không mắc lỗi" tính là 0. Hãy ghi đều đặn, vì ngày không ghi không được tính là ngày tốt.</p>
   ${st.total?`<p class="eyebrow">Đã khắc phục</p><p><b>${st.fixed}</b>/${st.total} lỗi đã khắc phục, ${st.fixing} lỗi đang sửa.</p>`:""}
   ${heatHtml()}</section>
-  <section class="card" id="flist"><div class="row" style="justify-content:space-between"><h3>Nhật ký${ffil?" ngày "+esc(long(ffil)):""}</h3>${ffil?`<button class="btn alt sm" data-act="hday" data-d="${ffil}">Xem tất cả</button>`:""}</div>${list.length?`<ul class="mlist">${list.map((f,i)=>f.clean?`<li class="bub me"><div class="row" style="justify-content:space-between"><b>${esc(dm(f.date))}: không mắc lỗi</b><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div></li>`:`<li class="bub me"><div class="row" style="justify-content:space-between"><small>${esc(dm(f.date))} · ${esc(cl[f.cat]||"Khác")}</small><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div>
+  <section class="card" id="flist"><div class="row" style="justify-content:space-between"><h3>Nhật ký</h3><div><label class="sr" for="ffd">Lọc theo ngày</label><select id="ffd"><option value="">Tất cả các ngày (${flaws.length})</option>${fd.map(d=>`<option value="${d}"${ffil===d?" selected":""}>${esc(long(d))} · ${flaws.filter(f=>f.date===d).length} mục</option>`).join("")}</select></div></div>${list.length?`<ul class="mlist">${list.map((f,i)=>f.clean?`<li class="bub me"><div class="row" style="justify-content:space-between"><b>${esc(dm(f.date))}: không mắc lỗi</b><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div></li>`:`<li class="bub me"><div class="row" style="justify-content:space-between"><small>${esc(dm(f.date))} · ${esc(cl[f.cat]||"Khác")}</small><button class="btn ghost sm" data-act="fdel" data-id="${esc(f.id)}">${fdel===f.id?"Bấm lại để xoá":"Xoá"}</button></div>
   <p class="msgtxt"><b>${esc(f.title)}</b></p><small>Tần suất: ${f.freqOther?esc(f.freqOther)+" (tính như “"+esc(FREQ[f.freq])+"”)":esc(FREQ[f.freq])} · Mức độ: ${esc(SEV[f.sev])}${f.pen?" · Hình phạt: "+esc(f.pen):""}</small>
   <label class="sr" for="fe-${i}">Rút kinh nghiệm</label><textarea id="fe-${i}" rows="2" maxlength="300" class="msgtxt" placeholder="Rút kinh nghiệm (bổ sung sau cũng được)">${esc(f.lesson||"")}</textarea>
-  <div class="row"><label class="sr" for="fq-${i}">Trạng thái</label><select id="fq-${i}" data-fs="${esc(f.id)}">${fopt(FSTAT,f.status,"").replace('<option value=""></option>',"")}</select><button class="btn alt sm" data-act="flsave" data-id="${esc(f.id)}" data-i="${i}">Lưu rút kinh nghiệm</button></div></li>`).join("")}</ul>`:'<p class="hint">Chưa có mục nào.</p>'}</section>`;
+  <div class="row"><label class="sr" for="fq-${i}">Trạng thái</label><select id="fq-${i}" data-fs="${esc(f.id)}">${fopt(FSTAT,f.status,"").replace('<option value=""></option>',"")}</select><button class="btn alt sm" data-act="flsave" data-id="${esc(f.id)}" data-i="${i}">Lưu rút kinh nghiệm</button></div></li>`).join("")}</ul>`:'<p class="hint">'+(ffil?"Ngày này chưa có mục nào.":"Chưa có mục nào.")+'</p>'}${!ffil&&full.length>8?`<div class="row"><button class="btn alt sm" data-act="fmore">${fmore?"Thu gọn":"Xem thêm "+(full.length-8)+" mục"}</button></div>`:""}</section>`;
 }
 function loginCard(){
   return`<section class="card"><h2>Vào sổ hẹn hò</h2>
@@ -1135,10 +1137,11 @@ app.addEventListener("click",e=>{
     try{localStorage.setItem("hh",JSON.stringify({code,uid}))}catch{}
     render(true);load();
   }
-  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;fcheer=null;ffil=null;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
+  else if(a==="logout"){stopSong();song=null;songState="";authed=false;ready=false;ideas=[];checkins=[];msgs=[];events=[];flaws=[];fdel=null;fcheer=null;ffil=null;fmore=false;showEv=false;evChecked=false;evFocused=false;showCheer=false;draft=null;mode="home";wx=null;wxLoc=null;names={};pref={};edit=null;QUESTIONS=DEFAULT_QUESTIONS;last="";code="";err="";try{localStorage.removeItem("hh")}catch{}render(true)}
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="fcclose"){fcheer=null;render()}
+  else if(a==="fmore"){fmore=!fmore;render()}
   else if(a==="hday"){ffil=ffil===b.dataset.d?null:b.dataset.d;render();if(ffil){const x=$("flist");if(x)x.scrollIntoView({block:"nearest"})}}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
   else if(a==="mst"){act({action:"sendmsg",sticker:b.dataset.s}).then(ok=>{if(ok){mmsg="Đã gửi sticker.";render(true)}})}
