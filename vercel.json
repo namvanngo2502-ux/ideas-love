@@ -1,0 +1,3 @@
+{
+  "functions": { "api/ideas.js": { "maxDuration": 30 } }
+}

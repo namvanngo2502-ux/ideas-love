@@ -4,9 +4,10 @@ const fs = require("fs");
 const path = require("path");
 
 const store = new Map();
-let itunesCalls = [], wxCalls = [], aqCalls = [], iqFail = false, owmPm = 35.4;
+let aiCalls = [], aiBad = false, itunesCalls = [], wxCalls = [], aqCalls = [], iqFail = false, owmPm = 35.4;
 const song = (id, host = "audio-ssl.itunes.apple.com", genre = "Dance") => ({ kind: "song", primaryGenreName: genre, trackId: id, trackName: "Bài " + id, artistName: "NS", previewUrl: `https://${host}/p${id}.m4a`, artworkUrl100: "https://is1-ssl.mzstatic.com/a/100x100bb.jpg", trackViewUrl: "https://music.apple.com/vn/song/" + id });
-global.fetch = async (_, o) => {
+const _o_body = (a) => a[1].body;
+global.fetch = async function (_, o) {
   if (String(_).startsWith("https://itunes.apple.com/search")) {
     const term = decodeURIComponent(new URL(_).searchParams.get("term"));
     itunesCalls.push(term);
@@ -19,6 +20,10 @@ global.fetch = async (_, o) => {
     return { json: async () => ({ results: q.includes("zzz") ? undefined : [{ name: "Hà Nội", admin1: "Hà Nội", country: "Việt Nam", latitude: 21.0245, longitude: 105.84117 }] }) };
   }
   if (u.startsWith("https://api.open-meteo.com/")) { wxCalls.push(u); return { json: async () => ({ current: { time: "2026-12-10T13:45", temperature_2m: 22.4, apparent_temperature: 23, relative_humidity_2m: 70, weather_code: 3, is_day: 1, wind_speed_10m: 9 }, daily: { temperature_2m_max: [25], temperature_2m_min: [18], precipitation_probability_max: [30] } }) }; }
+  if (u.startsWith("https://api.openai.com/")) {
+    aiCalls.push(JSON.parse(_o_body(arguments)));
+    return aiBad ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ nhan_xet: " Hôm nay bạn hơi mệt. ", nguyen_nhan: ["Ngủ ít", 5, "Công việc dồn"], giai_phap: ["Đi ngủ sớm", "", "Đi bộ 10 phút"], luu_y: "" }) } }] }) };
+  }
   if (u.startsWith("https://api.openweathermap.org/")) { aqCalls.push(u); return { json: async () => ({ list: [{ main: { aqi: 3 }, components: { pm2_5: owmPm } }] }) }; }
   if (u.startsWith("https://api.airvisual.com/")) { aqCalls.push(u); return { json: async () => (iqFail ? { status: "fail" } : { status: "success", data: { current: { pollution: { aqius: 87, mainus: "p2" } } } }) }; }
   if (u.startsWith("https://air-quality-api.open-meteo.com/")) { aqCalls.push(u); return { json: async () => ({ current: { us_aqi: 42 } }) }; }
@@ -169,6 +174,39 @@ async function secure() {
   assert.equal(r.j.term, r.j.taste); // ghép chủ đề không có bài thì tìm theo gu nhạc
   assert.ok(r.j.track);
 
+  // tư vấn AI sau check-in
+  const AD = { action: "advice", date: day(-1), items: [{ l: "Lo lắng", v: 1, a: 2.5 }, { l: "Giấc ngủ", v: 9, a: null }, { l: "x".repeat(60), v: 2, a: null }], trig: ["Công việc"] };
+  await call("POST", "ma-a", "A", { action: "checkin", date: day(-1), scores: { q1: 1 }, notes: { q1: "bí mật" }, triggers: [] });
+  assert.equal((await call("GET", "ma-a", "A")).j.ai, false, "chưa có OPENAI_API_KEY");
+  assert.equal((await call("POST", "ma-a", "A", AD)).s, 501);
+  process.env.OPENAI_API_KEY = "sk-test";
+  assert.equal((await call("GET", "ma-a", "A")).j.ai, true);
+  assert.equal((await call("POST", "ma-a", "A", AD)).s, 403, "chưa bật trong cài đặt");
+  await call("POST", "ma-a", "A", { action: "setpref", autoShare: false, ai: true });
+  assert.equal((await call("POST", "ma-a", "A", { ...AD, date: day(-3) })).s, 404, "chưa có check-in ngày đó");
+  r = await call("POST", "ma-a", "A", AD);
+  assert.equal(r.s, 200);
+  assert.deepEqual([r.j.advice[day(-1)].nx, r.j.advice[day(-1)].nn, r.j.advice[day(-1)].gp], ["Hôm nay bạn hơi mệt.", ["Ngủ ít", "Công việc dồn"], ["Đi ngủ sớm", "Đi bộ 10 phút"]]);
+  const sent = JSON.parse(aiCalls[0].messages[1].content);
+  assert.deepEqual(sent.thanh_phan.map((x) => x.diem), [1, 2], "bỏ điểm ngoài thang (9)");
+  assert.equal(sent.thanh_phan[1].thanh_phan.length, 40, "nhãn dài bị cắt");
+  assert.deepEqual(sent.yeu_to_kich_hoat, ["Công việc"]);
+  assert.ok(!JSON.stringify(aiCalls[0]).includes("bí mật"), "không gửi ghi chú");
+  assert.ok(!JSON.stringify(aiCalls[0]).includes("sk-test"), "khoá không nằm trong nội dung gửi");
+  await call("POST", "ma-a", "A", AD);
+  assert.equal(aiCalls.length, 1, "dùng lại kết quả đã lưu");
+  assert.deepEqual((await call("GET", "ma-b", "B")).j.advice, {}, "người kia không thấy tư vấn");
+  await call("POST", "ma-a", "A", { ...AD, again: true });
+  assert.equal(aiCalls.length, 2);
+  aiBad = true; assert.equal((await call("POST", "ma-a", "A", { ...AD, again: true })).s, 502); aiBad = false;
+  for (let i = 0; i < 3; i++) await call("POST", "ma-a", "A", { ...AD, again: true });
+  assert.equal((await call("POST", "ma-a", "A", { ...AD, again: true })).s, 429, "tối đa 5 lượt mỗi ngày");
+  await call("POST", "ma-b", "B", { action: "setpref", ai: true });
+  await call("POST", "ma-b", "B", { action: "checkin", date: day(-1), scores: { q1: 0 }, safety: "plan" });
+  const before = aiCalls.length;
+  assert.equal((await call("POST", "ma-b", "B", AD)).j.result.flag, true);
+  assert.equal(aiCalls.length, before, "câu an toàn có nguy cơ thì không gọi AI");
+  delete process.env.OPENAI_API_KEY;
   // thời tiết theo vị trí đã cài
   r = await call("GET", "ma-a", "A", undefined, { weather: "1" });
   assert.deepEqual(r.j, { loc: null });
@@ -255,7 +293,7 @@ async function secure() {
   r = await call("POST", "ma-a", "A", { action: "setnames", A: "Lan", B: "Minh" });
   assert.deepEqual((await call("GET", "ma-b", "B")).j.cfg.names, { A: "Lan", B: "Minh" });
   r = await call("POST", "ma-a", "A", { action: "setpref", autoShare: true, autoSafety: true });
-  assert.deepEqual(r.j.pref, { autoShare: true, autoSafety: true });
+  assert.deepEqual(r.j.pref, { autoShare: true, autoSafety: true, ai: false });
   assert.ok(!("autoShare" in ((await call("GET", "ma-b", "B")).j.pref || {})));
   const items = JSON.parse(JSON.stringify(ui().QUESTIONS));
   items[0].t = "Lo lắng (đã sửa)";
@@ -283,7 +321,7 @@ async function secure() {
 function ui() {
   const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const pure = html.match(/\/\*pure\*\/([\s\S]*?)\/\*end\*\//)[1];
-  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,flawTitles,wheelData,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
+  const m = new Function(pure + ";return{QUESTIONS,dayIdx,weekly,lowStretch,triggerCounts,add,aspects,metricOf,metricOptions,cheer,cheerText,trigOf,LOVE_MSGS,evCopy,daysTo,leftText,evAt,songTheme,advPayload,flawTitles,wheelData,flawLv,flawDayLevel,flawHeat,flawCheer,PEN,wmo,aqiInfo,wxTime,flawDays,flawWeekly,flawStats,FCAT,FSTAT,set q(v){QUESTIONS=v}}")();
   return m;
 }
 function uiTests(m) {
@@ -369,6 +407,9 @@ function uiTests(m) {
   assert.equal(wd.items[0].avg, 25, "chỉ lấy 7 ngày trước đó");
   assert.equal(wd.hi.length, wd.items.length, "cao hơn thường lệ ở mọi thành phần");
   assert.equal(m.wheelData([ent(today, 3)], today).hasPrev, false);
+  const ap = m.advPayload([ent(m.add(today, -1), 1), ent(today, 3)], today, { work: "Công việc" });
+  assert.ok(ap.items.length > 0 && ap.items.every((x) => x.v === 3 && x.a === 1));
+  assert.equal(m.advPayload([ent(today, 3)], m.add(today, -5), {}), null);
   // heatmap nhật ký
   const hk = (sev, freq = 0, extra = {}) => ({ date: today, sev, freq, ...extra });
   assert.deepEqual([[], [{ clean: true, date: today }], [hk(0), hk(1)], [hk(0), hk(1), hk(0)], [hk(2)], [hk(2), hk(2)], [hk(1, 3)], [hk(2), hk(3)], [hk(4)], [hk(3), hk(0)]].map(m.flawDayLevel), [null, 0, 0, 1, 1, 2, 1, 3, 3, 3]);

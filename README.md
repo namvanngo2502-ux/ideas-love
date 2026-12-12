@@ -64,6 +64,15 @@ Tên nút trên Vercel có thể thay đổi theo thời gian. Gói Hobby dành 
 - Câu an toàn không được tính vào chỉ số cải thiện. Khi ai đó chọn "có suy nghĩ thoáng qua", "lặp lại" hoặc "có ý định hoặc kế hoạch", web hiện ngay thông tin hỗ trợ: 115 (cấp cứu), Ngày Mai 096 306 1414, HOPE 0865 044 400. Giờ hoạt động của các đường dây có thể thay đổi, hãy kiểm tra lại định kỳ và sửa trong `index.html` (hằng `LINES`) nếu cần.
 - Công cụ này giúp hai người quan sát và trao đổi. Nó không chẩn đoán và không thay thế bác sĩ hay chuyên gia sức khỏe tâm thần.
 
+## Tư vấn bằng AI sau check-in (tuỳ chọn)
+
+- Thêm biến môi trường `OPENAI_API_KEY` trên Vercel (khoá của bạn từ platform.openai.com, **không** ghi vào mã nguồn hay GitHub) rồi Redeploy. Có thể đặt thêm `OPENAI_MODEL` (mặc định `gpt-4o-mini`). Không có khoá thì tính năng ẩn hoàn toàn.
+- Mỗi người tự bật trong **Cài đặt → Tư vấn bằng AI**, hoặc ngay trên thẻ gợi ý sau check-in. Mặc định tắt.
+- Sau khi lưu check-in, AI đưa ra **nhận xét tình trạng, nguyên nhân có thể và gợi ý nên thử**. Đây chỉ là gợi ý tham khảo, không phải chẩn đoán.
+- Dữ liệu gửi tới OpenAI chỉ gồm điểm số các thành phần (0 đến 4), trung bình 7 ngày trước và tên các yếu tố kích hoạt. Không gửi tên, ghi chú, câu an toàn hay lời nhắn. Khoá API chỉ nằm ở máy chủ.
+- Nếu câu an toàn có dấu hiệu nguy cơ, web **không dùng AI** mà hiện hướng dẫn tìm hỗ trợ trực tiếp.
+- Kết quả lưu lại theo từng ngày và chỉ người check-in xem được, kể cả khi đã chia sẻ check-in. Mỗi người tối đa 5 lượt mỗi ngày để kiểm soát chi phí. Có `vercel.json` đặt thời gian tối đa cho hàm là 30 giây.
+
 ## Thời tiết và chất lượng không khí
 
 - Mỗi người vào **Cài đặt → Vị trí thời tiết**, nhập tên thành phố. Thẻ thời tiết hiện ở đầu mọi tab: nhiệt độ, độ ẩm, khả năng mưa, giờ địa phương của nơi đó và chỉ số AQI. Tự làm mới mỗi 15 phút khi đang mở web.

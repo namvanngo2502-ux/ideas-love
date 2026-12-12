@@ -126,6 +126,7 @@ textarea{resize:vertical}
 .lgb{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.78rem;padding:4px 9px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:inherit;cursor:pointer}
 .lgb[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
 .lgb:focus-visible{outline:2px solid var(--lav)}
+.advl{margin:.2rem 0 .6rem;padding-left:1.1rem}
 .ovl{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:6px}.spark{width:100%;max-width:240px;height:36px}.ov p{margin:0}
 .wx{display:flex;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
 .wx p{margin:0}.wxi{font-size:28px;line-height:1}.wxm{flex:1;min-width:0}
@@ -391,6 +392,12 @@ function wheelData(es,date){
   const hi=items.filter(x=>x.delta!==null&&x.delta>=12.5).map(x=>x.label),lo=items.filter(x=>x.delta!==null&&x.delta<=-12.5).map(x=>x.label);
   return{date,items,hi,lo,hasPrev:prev.length>0};
 }
+// Dữ liệu gửi cho tư vấn AI: chỉ điểm số từng thành phần (0 đến 4) của ngày đó, trung bình 7 ngày trước và tên các yếu tố kích hoạt.
+function advPayload(es,date,trigLabel){
+  const w=wheelData(es,date),e=es.find(x=>x.date===date);
+  if(!w||!e)return null;
+  return{date,items:w.items.filter(x=>x.v!==null).map(x=>({l:x.label,v:+(x.v/25).toFixed(1),a:x.avg===null?null:+(x.avg/25).toFixed(1)})),trig:(e.triggers||[]).map(k=>trigLabel[k]||k)};
+}
 // Danh sách lỗi đã từng ghi để chọn lại: lỗi hay gặp lên trước, cùng số lần thì lỗi mới hơn lên trước (không phân biệt hoa thường).
 function flawTitles(fs){
   const m=new Map();
@@ -480,7 +487,7 @@ const wxTime=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(s||"");return
 
 const $=id=>document.getElementById(id);
 const app=$("app");
-let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,fmore=false,wday=null,resetAsk=false,msgs=[],showCheer=false;
+let wx=null,wxLoc=null,uid=null,code="",canWrite=true,authed=false,ideas=[],last="",checkins=[],secure=false,mode="home",mtab="today",draft=null,mmsg="",cdel=false,names={},pref={},edit=null,metric="all",hid=new Set(["all"]),fcheer=null,ffil=null,fmore=false,wday=null,advMap={},aiAvail=false,advBusy=false,advErr='',advFlag={},resetAsk=false,msgs=[],showCheer=false;
 let ready=false,failed=false,slow=false,busy=false;
 const today=iso(new Date());
 let sel=today,wk=monday(today),tab="guess",delAsk=null,err="";
@@ -765,10 +772,32 @@ function cheerHtml(){
   <div class="row"><button class="btn" data-act="tomsg">Nhắn cho người ấy</button><button class="btn alt" data-act="mtab" data-t="trend">Xem tiến triển</button></div><button class="btn ghost sm" id="cx" data-act="cclose">Đóng</button></section></div>`;
 }
 
+async function getAdvice(date,again){
+  if(advBusy)return;
+  const p=advPayload(ownEntries(),date,trigL());
+  if(!p){return}
+  advBusy=true;advErr="";render();
+  try{const j=await api({action:"advice",date,items:p.items,trig:p.trig,again:!!again});if(j.result&&j.result.flag)advFlag[date]=true;apply(j)}
+  catch(e){if(e!==401)advErr=(e&&e.message)||"Chưa nhận được tư vấn, bạn thử lại nhé."}
+  advBusy=false;render();
+}
+function advCard(date,e){
+  if(!aiAvail||!e)return"";
+  const head=`<p class="eyebrow">Tư vấn từ AI</p>`,note=`<p class="hint">Gợi ý tham khảo do AI tạo, không phải chẩn đoán hay thay thế chuyên gia.</p>`;
+  if(!pref.ai)return`<section class="card">${head}<h2>Muốn nghe gợi ý sau check-in?</h2><p class="hint">Khi bật, điểm số các thành phần của ngày đó (không gồm ghi chú, câu an toàn hay tên của bạn) được gửi tới OpenAI để tạo nhận xét, nguyên nhân có thể và giải pháp. Chỉ mình bạn xem được kết quả. Bạn tắt lại được trong Cài đặt.</p><button class="btn" data-act="aion">Bật tư vấn AI</button></section>`;
+  if(advFlag[date]||FLAGGED.includes(e.safety))return`<section class="card">${head}<p>Với câu trả lời lần này, mình không dùng AI để tư vấn mà muốn bạn được hỗ trợ trực tiếp từ con người.</p>${support(e.safety)}</section>`;
+  const a=advMap[date];
+  if(advBusy)return`<section class="card">${head}<p class="hint" role="status">Đang chuẩn bị gợi ý cho bạn…</p></section>`;
+  if(!a)return`<section class="card">${head}${advErr?`<p class="err" role="alert">${esc(advErr)}</p>`:""}<button class="btn" data-act="aiget" data-d="${date}">Nhận tư vấn cho ngày ${esc(dm(date))}</button>${note}</section>`;
+  const ul=(L)=>L.length?`<ul class="advl">${L.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+  return`<section class="card">${head}<h2>Nhận xét hôm nay</h2><p>${esc(a.nx)}</p>
+  ${a.nn.length?`<h3>Nguyên nhân có thể</h3>${ul(a.nn)}`:""}${a.gp.length?`<h3>Gợi ý nên thử</h3>${ul(a.gp)}`:""}${a.lu?`<p class="hint">${esc(a.lu)}</p>`:""}
+  ${advErr?`<p class="err" role="alert">${esc(advErr)}</p>`:""}<div class="row"><button class="btn alt sm" data-act="aiget" data-d="${date}" data-again="1">Tư vấn lại</button></div>${note}</section>`;
+}
 function moodForm(){
   if(!draft)loadDraft(today);
   const d=draft,exists=ownEntries().some(e=>e.date===d.date);
-  return`${showCheer?cheerHtml():""}<section class="card"><p class="eyebrow">Phiếu tự đánh giá</p><h2>Check-in tâm trạng</h2>
+  return`${showCheer?cheerHtml():""}${advCard(d.date,ownEntries().find(e=>e.date===d.date))}<section class="card"><p class="eyebrow">Phiếu tự đánh giá</p><h2>Check-in tâm trạng</h2>
   <p class="hint">Mặc định chỉ mình bạn xem được. Bạn tự chọn có chia sẻ với người ấy hay không. Không bắt buộc trả lời đủ, bạn có thể bỏ qua câu nào cũng được. Mỗi ngày điền một lần, tốt nhất vào buổi tối.</p>
   ${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
   <div><label for="md">Ngày đánh giá</label><input id="md" type="date" max="${today}" value="${d.date}"></div>
@@ -786,7 +815,7 @@ function csave(){
   QUESTIONS.forEach(q=>{if(q.o&&Number.isInteger(d.scores[q.k]))scores[q.k]=d.scores[q.k]});
   for(const k in d.notes)if(d.notes[k].trim())notes[k]=d.notes[k].trim();
   if(!Object.keys(scores).length&&!d.triggers.length&&!d.safety&&!Object.keys(notes).length){err="Hãy trả lời ít nhất một câu.";render();return}
-  act({action:"checkin",date:d.date,scores,triggers:d.triggers,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";showCheer=true;render(true);const x=$("cx");if(x)x.focus()}});
+  act({action:"checkin",date:d.date,scores,triggers:d.triggers,safety:d.safety,notes,shared:d.shared,shareSafety:d.shared&&d.shareSafety}).then(ok=>{if(ok){mmsg="Đã lưu check-in ngày "+dm(d.date)+".";showCheer=true;render(true);const x=$("cx");if(x)x.focus();if(pref.ai&&aiAvail)getAdvice(d.date)}});
 }
 function copyText(){
   const d=draft,L=["Checklist theo dõi tâm lý hằng ngày","Ngày đánh giá: "+full(d.date),""];
@@ -920,7 +949,7 @@ function prefCard(){
   return`<section class="card"><h2>Chia sẻ check-in của bạn</h2>
   <p class="hint">Mặc định mỗi check-in chỉ mình bạn xem được. Nếu bạn muốn người ấy theo dõi liên tục, hãy bật chia sẻ tự động cho các check-in mới. Bạn vẫn đổi được từng ngày ngay trong phiếu.</p>
   <label class="chk"><input type="checkbox" id="pa"${pref.autoShare?" checked":""}><span>Tự động chia sẻ check-in mới với người ấy</span></label>
-  <label class="chk sub"><input type="checkbox" id="pb"${pref.autoSafety?" checked":""}${pref.autoShare?"":" disabled"}><span>Gồm cả câu an toàn và ghi chú của câu đó</span></label></section>`;
+  <label class="chk sub"><input type="checkbox" id="pb"${pref.autoSafety?" checked":""}${pref.autoShare?"":" disabled"}><span>Gồm cả câu an toàn và ghi chú của câu đó</span></label></section>${aiAvail?`<section class="card"><h2>Tư vấn bằng AI</h2><p class="hint">Sau khi check-in, AI (OpenAI) đưa ra nhận xét, nguyên nhân có thể và gợi ý. Chỉ điểm số các thành phần được gửi đi, không gồm ghi chú, câu an toàn hay tên. Câu trả lời có dấu hiệu nguy cơ sẽ không dùng AI mà chuyển sang hướng dẫn tìm hỗ trợ. Kết quả chỉ mình bạn xem được.</p><label class="chk"><input type="checkbox" id="pai"${pref.ai?" checked":""}><span>Cho phép tư vấn bằng AI</span></label></section>`:""}`;
 }
 function editItem(it,i){
   const scale=!!it.o,last=edit.length-1;
@@ -1057,12 +1086,13 @@ app.addEventListener("change",ev=>{
   if(t.id==="ff"||t.id==="fp"||(t.id==="ft"&&mode==="diary")){render();return}
   if(t.id==="ffd"){ffil=t.value||null;render();return}
   if(t.id==="wdsel"){wday=t.value;render();return}
+    if(t.id==="pai"){pref={...pref,ai:t.checked};act({action:"setpref",autoShare:!!pref.autoShare,autoSafety:!!pref.autoSafety,ai:t.checked});return}
     if(t.id==="pa"||t.id==="pb"){
     const auto=$("pa").checked,safe=auto&&$("pb").checked;
     $("pb").disabled=!auto;if(!auto)$("pb").checked=false;
-    pref={autoShare:auto,autoSafety:safe};
+    pref={...pref,autoShare:auto,autoSafety:safe};
     if(draft&&!ownEntries().some(e=>e.date===draft.date)){draft.shared=auto;draft.shareSafety=safe}
-    act({action:"setpref",autoShare:auto,autoSafety:safe});
+    act({action:"setpref",autoShare:auto,autoSafety:safe,ai:!!pref.ai});
   }
 });
 app.addEventListener("toggle",ev=>{
@@ -1151,7 +1181,7 @@ async function api(body,qs){
   if(!r.ok)throw new Error(j.error||"Lỗi máy chủ");
   return j;
 }
-function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events,j.flaws,j.loc]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];flaws=j.flaws||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};wxLoc=j.loc||null;ready=true;
+function apply(j){const s=JSON.stringify([j.ideas,j.checkins,j.cfg,j.pref,j.messages,j.events,j.flaws,j.loc,j.advice,j.ai]),ch=s!==last;last=s;ideas=j.ideas;checkins=j.checkins||[];msgs=j.messages||[];events=j.events||[];flaws=j.flaws||[];secure=!!j.secure;if(j.who)uid=j.who;const c=j.cfg||{};names=c.names||{};QUESTIONS=c.items||DEFAULT_QUESTIONS;pref=j.pref||{};wxLoc=j.loc||null;advMap=j.advice||{};aiAvail=!!j.ai;ready=true;
   if(!evChecked){evChecked=true;showEv=true;loadSong();loadWx()}
   return ch}
 async function load(silent){
@@ -1191,6 +1221,8 @@ app.addEventListener("click",e=>{
   else if(a==="mode"){mode=b.dataset.m;err="";mmsg="";fdel=null;showCheer=false;if(mode==="set")edit=null;render(true);if(mode==="msg"&&unread().length)act({action:"readmsg"})}
   else if(a==="cclose"){showCheer=false;render()}
   else if(a==="fcclose"){fcheer=null;render()}
+  else if(a==="aion"){pref={...pref,ai:true};act({action:"setpref",autoShare:!!pref.autoShare,autoSafety:!!pref.autoSafety,ai:true}).then(ok=>{if(ok)getAdvice(draft.date)})}
+  else if(a==="aiget"){getAdvice(b.dataset.d,!!b.dataset.again)}
   else if(a==="fmore"){fmore=!fmore;render()}
   else if(a==="hday"){ffil=ffil===b.dataset.d?null:b.dataset.d;render();if(ffil){const x=$("flist");if(x)x.scrollIntoView({block:"nearest"})}}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
