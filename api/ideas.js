@@ -437,14 +437,22 @@ async function askAI(items, trig) {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + process.env.OPENAI_API_KEY },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.5, max_tokens: 700, response_format: { type: "json_object" },
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini", max_completion_tokens: 1500, response_format: { type: "json_object" },
       messages: [{ role: "system", content: AI_SYSTEM }, { role: "user", content: JSON.stringify({ thanh_phan: items, yeu_to_kich_hoat: trig }) }],
     }),
     signal: AbortSignal.timeout(25000),
   });
-  if (!r.ok) throw bad(502, "Chưa nhận được tư vấn lúc này, bạn thử lại sau nhé.");
+  if (!r.ok) {
+    // Chỉ báo nguyên nhân từ OpenAI (đã che khoá) để chủ web biết cần sửa gì: khoá sai, hết hạn mức, tên model...
+    let m = "";
+    try { m = String(((await r.json()).error || {}).message || ""); } catch { /* không đọc được thân phản hồi */ }
+    m = m.replace(/sk-[\w*.-]+/g, "sk-…").slice(0, 160);
+    console.error("openai", r.status, m);
+    throw bad(502, `OpenAI báo lỗi ${r.status}${m ? ": " + m : ""}`);
+  }
   let o;
-  try { o = JSON.parse((await r.json()).choices[0].message.content); } catch { throw bad(502, "Chưa đọc được phản hồi của AI, bạn thử lại sau nhé."); }
+  try { o = JSON.parse((await r.json()).choices[0].message.content); } catch (e) {
+    console.error("openai parse", e && e.message); throw bad(502, "Chưa đọc được phản hồi của AI, bạn thử lại sau nhé."); }
   const list = (v, n, m) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).slice(0, n).map((x) => x.trim().slice(0, m));
   const nx = typeof o.nhan_xet === "string" ? o.nhan_xet.trim().slice(0, 500) : "";
   if (!nx) throw bad(502, "AI chưa trả lời được, bạn thử lại sau nhé.");

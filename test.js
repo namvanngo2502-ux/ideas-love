@@ -22,7 +22,7 @@ global.fetch = async function (_, o) {
   if (u.startsWith("https://api.open-meteo.com/")) { wxCalls.push(u); return { json: async () => ({ current: { time: "2026-12-10T13:45", temperature_2m: 22.4, apparent_temperature: 23, relative_humidity_2m: 70, weather_code: 3, is_day: 1, wind_speed_10m: 9 }, daily: { temperature_2m_max: [25], temperature_2m_min: [18], precipitation_probability_max: [30] } }) }; }
   if (u.startsWith("https://api.openai.com/")) {
     aiCalls.push(JSON.parse(_o_body(arguments)));
-    return aiBad ? { ok: false, json: async () => ({}) } : { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ nhan_xet: " Hôm nay bạn hơi mệt. ", nguyen_nhan: ["Ngủ ít", 5, "Công việc dồn"], giai_phap: ["Đi ngủ sớm", "", "Đi bộ 10 phút"], luu_y: "" }) } }] }) };
+    return aiBad ? { ok: false, status: 401, json: async () => ({ error: { message: "Incorrect API key provided: sk-abc123XYZ." } }) } : { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ nhan_xet: " Hôm nay bạn hơi mệt. ", nguyen_nhan: ["Ngủ ít", 5, "Công việc dồn"], giai_phap: ["Đi ngủ sớm", "", "Đi bộ 10 phút"], luu_y: "" }) } }] }) };
   }
   if (u.startsWith("https://api.openweathermap.org/")) { aqCalls.push(u); return { json: async () => ({ list: [{ main: { aqi: 3 }, components: { pm2_5: owmPm } }] }) }; }
   if (u.startsWith("https://api.airvisual.com/")) { aqCalls.push(u); return { json: async () => (iqFail ? { status: "fail" } : { status: "success", data: { current: { pollution: { aqius: 87, mainus: "p2" } } } }) }; }
@@ -198,7 +198,11 @@ async function secure() {
   assert.deepEqual((await call("GET", "ma-b", "B")).j.advice, {}, "người kia không thấy tư vấn");
   await call("POST", "ma-a", "A", { ...AD, again: true });
   assert.equal(aiCalls.length, 2);
-  aiBad = true; assert.equal((await call("POST", "ma-a", "A", { ...AD, again: true })).s, 502); aiBad = false;
+  aiBad = true; r = await call("POST", "ma-a", "A", { ...AD, again: true }); aiBad = false;
+  assert.equal(r.s, 502);
+  assert.ok(r.j.error.includes("401") && r.j.error.includes("Incorrect API key") && !r.j.error.includes("abc123"), "báo nguyên nhân từ OpenAI nhưng che khoá");
+  assert.equal(aiCalls[aiCalls.length - 1].max_completion_tokens, 1500);
+  assert.equal(aiCalls[aiCalls.length - 1].temperature, undefined);
   for (let i = 0; i < 3; i++) await call("POST", "ma-a", "A", { ...AD, again: true });
   assert.equal((await call("POST", "ma-a", "A", { ...AD, again: true })).s, 429, "tối đa 5 lượt mỗi ngày");
   await call("POST", "ma-b", "B", { action: "setpref", ai: true });
