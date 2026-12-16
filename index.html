@@ -628,8 +628,9 @@ function preview(){
 }
 
 const unread=()=>msgs.filter(m=>m.to===uid&&!m.read);
-const pname=()=>names[uid==="A"?"B":"A"]||"người ấy";
-const who=u=>names[u]||("Người "+u);
+const pname=()=>names[uid==="A"?"B":"A"]||ROLE[uid==="A"?"B":"A"]||"người ấy";
+const ROLE={A:"vợ iu",B:"chồng"}; // cách xưng hô mặc định: Người A là vợ iu, Người B là chồng
+const who=u=>names[u]||ROLE[u]||("Người "+u);
 const modeTabs=()=>{const n=unread().length,t=(m,l)=>`<button class="tab" role="tab" data-act="mode" data-m="${m}" aria-selected="${mode===m}">${l}</button>`;
   return`<div class="tabs t6" role="tablist">${t("home","Tổng quan")}${t("love","Hẹn hò")}${t("mood","Tâm trạng")}${t("diary","Nhật ký")}${t("msg","Nhắn"+(n?` <span class="bdg">${n}</span>`:""))}${t("set","Cài đặt")}</div>`};
 // Trang tổng quan: gom kết quả của các tab vào một chỗ, mỗi thẻ có nút mở tab tương ứng.
@@ -934,13 +935,22 @@ function moodView(){
 }
 
 // Thay "Người ấy" bằng tên người kia trong chữ hiển thị, trừ ghi chú và câu đoán do người dùng gõ.
+// Xưng hô: "bạn" thành vợ iu hoặc chồng theo người đang dùng, "người ấy" thành tên (hoặc vai) của người kia.
+const capFirst=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function pronoun(s,me,pn){
+  // "mình" chỉ đổi ở nhãn tab và cụm "chỉ mình bạn"; các chỗ khác "mình" là "tôi" hoặc "chúng mình" nên giữ nguyên.
+  return s.replace(/Người ấy/g,pn).replace(/người ấy/g,pn)
+    .replace(/^Mình( đoán| ra đề)?$/,(m,x)=>capFirst(me)+(x||""))
+    .replace(/mình bạn/gi,m=>(m[0]==="M"?"Riêng ":"riêng ")+me)
+    .replace(/\b(bạn)(?!\s+(?:bè|đời|thân|gái|trai))\b/gi,m=>m[0]===m[0].toUpperCase()?capFirst(me):me);
+}
 function nameText(){
-  const pn=names[uid==="A"?"B":"A"];
-  if(!pn)return;
+  if(!authed||!uid)return;
+  const pn=names[uid==="A"?"B":"A"]||ROLE[uid==="A"?"B":"A"],me=ROLE[uid];
   const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);
   for(let n;(n=w.nextNode());){
     if(n.parentElement&&n.parentElement.closest("textarea,.note,.guesses,.msgtxt"))continue;
-    const t=n.nodeValue.replace(/Người ấy/g,pn).replace(/người ấy/g,pn);
+    const t=pronoun(n.nodeValue,me,pn);
     if(t!==n.nodeValue)n.nodeValue=t;
   }
 }
