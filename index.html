@@ -720,13 +720,15 @@ const STICKERS={
  ngai:{l:"Ngại quá",b:_f(50,52,"#ffd7a8")+`<circle cx="40" cy="55" r="5.5" fill="#ff6f91" opacity=".55"/><circle cx="60" cy="55" r="5.5" fill="#ff6f91" opacity=".55"/><path d="M37 50q3-3 6 0M57 50q3-3 6 0" stroke="#4a2335" fill="none" stroke-width="1.8" stroke-linecap="round"/>`+_h(26,28,1)+_h(76,26,.8)}
 };
 const stickerSvg=(id,px)=>Object.prototype.hasOwnProperty.call(STICKERS,id)?`<svg class="stk" viewBox="0 0 100 100" width="${px}" height="${px}" role="img" aria-label="Sticker ${esc(STICKERS[id].l)}"><rect x="2" y="2" width="96" height="96" rx="22" fill="#fff0f5" stroke="#ffc2d4" stroke-width="2"/>${STICKERS[id].b}${_t(STICKERS[id].l)}</svg>`:"";
-const PRESETS=["Mình nhớ bạn nhiều lắm.","Hôm nay vất vả rồi, mình tự hào về bạn.","Mình luôn ở đây nếu bạn muốn kể.","Tối nay mình gọi cho bạn nhé?","Nhớ uống nước và nghỉ ngơi một chút nhé."];
+// Câu gợi ý nhanh: người gửi tự xưng theo vai của mình và gọi người kia theo vai (chồng hay vợ iu).
+const presets=()=>{const me=ROLE[uid]||"mình",o=ROLE[uid==="A"?"B":"A"]||"người ấy";
+  return[`${capFirst(me)} nhớ ${o} nhiều lắm.`,`Hôm nay vất vả rồi, ${me} tự hào về ${o}.`,`${capFirst(me)} luôn ở đây nếu ${o} muốn kể.`,`Tối nay ${me} gọi cho ${o} nhé?`,"Nhớ uống nước và nghỉ ngơi một chút nhé."]};
 function msgView(){
   const list=[...msgs].reverse();
   return`<section class="card"><p class="eyebrow">Lời nhắn</p><h2>Nhắn cho người ấy</h2>
   <p class="hint">Viết vài dòng động viên hoặc rủ nhau làm gì đó. Người ấy sẽ thấy khi mở web.</p>
   ${err?`<p class="err" role="alert">${esc(err)}</p>`:""}${mmsg?`<p class="msg-ok" role="status">${esc(mmsg)}</p>`:""}
-  <div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip" data-act="mpre" data-i="${i}">${esc(p)}</button>`).join("")}</div>
+  <div class="chips">${presets().map((p,i)=>`<button type="button" class="chip" data-act="mpre" data-i="${i}">${esc(p)}</button>`).join("")}</div>
   <p class="eyebrow">Gửi sticker lãng mạn, vui nhộn</p><div class="stks">${Object.keys(STICKERS).map(k=>`<button type="button" class="stkb" data-act="mst" data-s="${k}" aria-label="Gửi sticker ${esc(STICKERS[k].l)}">${stickerSvg(k,68)}</button>`).join("")}</div>
   <div><label for="mtext">Lời nhắn của bạn</label><textarea id="mtext" rows="3" maxlength="300" placeholder="Viết gì đó thật dịu dàng…"></textarea></div>
   <div class="row"><button class="btn" data-act="msend">Gửi lời nhắn</button></div></section>
@@ -1237,7 +1239,7 @@ app.addEventListener("click",e=>{
   else if(a==="hday"){ffil=ffil===b.dataset.d?null:b.dataset.d;render();if(ffil){const x=$("flist");if(x)x.scrollIntoView({block:"nearest"})}}
   else if(a==="tomsg"){mode="msg";err="";mmsg="";showCheer=false;render(true);const t=$("mtext");if(t)t.focus()}
   else if(a==="mst"){act({action:"sendmsg",sticker:b.dataset.s}).then(ok=>{if(ok){mmsg="Đã gửi sticker.";render(true)}})}
-  else if(a==="mpre"){const t=$("mtext");t.value=PRESETS[+b.dataset.i];t.focus()}
+  else if(a==="mpre"){const t=$("mtext");t.value=presets()[+b.dataset.i];t.focus()}
   else if(a==="msend"){const t=$("mtext").value.trim();if(!t){err="Hãy viết nội dung lời nhắn.";render();return}act({action:"sendmsg",text:t}).then(ok=>{if(ok){mmsg="Đã gửi lời nhắn.";render(true)}})}
   else if(a==="mtab"){mode="mood";mtab=b.dataset.t;err="";mmsg="";cdel=false;showCheer=false;render(true)}
   else if(a==="csave")csave();
